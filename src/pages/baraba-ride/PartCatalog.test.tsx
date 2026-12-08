@@ -105,6 +105,14 @@ describe('PartCatalog', () => {
     }
   });
 
+  it('groups a subtitle with its part name', () => {
+    renderParts('tire');
+    const heading = screen.getByRole('heading', { name: 'H36' });
+    const block = heading.closest<HTMLElement>('.br-part-heading');
+    expect(block).not.toBeNull();
+    expect(within(block!).getByText('Horn')).toHaveClass('br-part-subtitle');
+  });
+
   it('shows no subtitle for a part without one', () => {
     renderParts('cowl');
     const card = screen.getByRole('heading', { name: 'Storm Falcon' }).closest('li')!;
