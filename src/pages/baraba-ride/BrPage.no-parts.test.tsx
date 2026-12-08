@@ -4,6 +4,11 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
 import { BrPage } from './BrPage';
 
+// The Inventory and Builds segments load user data through these hooks. Mocking
+// them keeps the Supabase client, which throws without an env URL, out of the import graph.
+vi.mock('@/hooks/useBrInventory', () => ({ useBrInventory: vi.fn() }));
+vi.mock('@/hooks/useBrBuilds', () => ({ useBrBuilds: vi.fn() }));
+
 // A catalog with no parts: the parts view has no slot to default to.
 vi.mock('@/lib/br/catalog', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/br/catalog')>()),
