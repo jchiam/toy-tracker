@@ -11,6 +11,7 @@ describe('brRoutes', () => {
     expect(brRoutes.catalog).toBe('/baraba-ride/catalog');
     expect(brRoutes.product('BR-01')).toBe('/baraba-ride/catalog/products/BR-01');
     expect(brRoutes.parts).toBe('/baraba-ride/catalog/parts');
+    expect(brRoutes.partSlot('tire')).toBe('/baraba-ride/catalog/parts/tire');
   });
 
   it('escapes a product code that is not path-safe', () => {

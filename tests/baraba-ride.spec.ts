@@ -34,11 +34,20 @@ test('product detail shows named parts', async ({ page }) => {
   await expect(page).toHaveURL('/baraba-ride/catalog');
 });
 
-test('parts view groups parts by slot and links to products', async ({ page }) => {
+test('parts view shows one slot per tab and links to products', async ({ page }) => {
   await page.goto('/baraba-ride/catalog');
   await page.getByRole('link', { name: 'Parts', exact: true }).click();
-  await expect(page).toHaveURL('/baraba-ride/catalog/parts');
-  await expect(page.getByRole('heading', { name: 'Bumpers' })).toBeVisible();
+  await expect(page).toHaveURL('/baraba-ride/catalog/parts/cowl');
+  await expect(page.getByRole('heading', { name: 'Cowls' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bumpers' })).toHaveCount(0);
+
+  const slots = page.getByRole('navigation', { name: 'Part slots' });
+  await slots.getByRole('link', { name: 'Chassis' }).click();
+  await expect(page).toHaveURL('/baraba-ride/catalog/parts/chassis');
+  await expect(slots.getByRole('link', { name: 'Chassis' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 
   await page
     .getByRole('list', { name: 'Alpha found in' })
@@ -46,6 +55,13 @@ test('parts view groups parts by slot and links to products', async ({ page }) =
     .click();
   await expect(page).toHaveURL('/baraba-ride/catalog/products/BR-03');
   await expect(page.getByRole('heading', { name: 'Fury Lizard' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL('/baraba-ride/catalog/parts/chassis');
+  await page.goBack();
+  await expect(page).toHaveURL('/baraba-ride/catalog/parts/cowl');
+  await page.goBack();
+  await expect(page).toHaveURL('/baraba-ride/catalog');
 });
 
 test('segment navigation switches between Catalog, Inventory and Builds', async ({ page }) => {
@@ -286,8 +302,8 @@ test('earlier query-string links reach their new addresses', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Storm Falcon' })).toBeVisible();
 
   await page.goto('/baraba-ride?view=parts');
-  await expect(page).toHaveURL('/baraba-ride/catalog/parts');
-  await expect(page.getByRole('heading', { name: 'Bumpers' })).toBeVisible();
+  await expect(page).toHaveURL('/baraba-ride/catalog/parts/cowl');
+  await expect(page.getByRole('heading', { name: 'Cowls' })).toBeVisible();
 });
 
 test('default redirects replace the history entry', async ({ page }) => {
@@ -307,10 +323,15 @@ test('navigation rows fit a phone-width viewport', async ({ page }) => {
   await page.goto('/baraba-ride/catalog');
   await expect(page.getByRole('navigation', { name: 'Segments' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Catalog views' })).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  const overflow = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  expect(await overflow()).toBeLessThanOrEqual(0);
+
+  await page.goto('/baraba-ride/catalog/parts/cowl');
+  await expect(page.getByRole('navigation', { name: 'Part slots' })).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
 test('catalog loads images only from the app origin and the image CDN', async ({ page }) => {
@@ -332,7 +353,7 @@ test('catalog loads images only from the app origin and the image CDN', async ({
   await page.goto('/baraba-ride/catalog/products/BR-01');
   await expect(page.getByRole('list', { name: 'Product shots' }).getByRole('img')).toHaveCount(5);
 
-  await page.goto('/baraba-ride/catalog/parts');
+  await page.goto('/baraba-ride/catalog/parts/cowl');
   const variants = page.getByRole('list', { name: 'Storm Falcon variants' });
   await expect(variants).toBeVisible();
 

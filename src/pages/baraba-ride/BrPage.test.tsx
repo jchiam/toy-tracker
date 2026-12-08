@@ -93,6 +93,7 @@ const location = () => screen.getByTestId('location').textContent;
 const segments = () => within(screen.getByRole('navigation', { name: 'Segments' }));
 const catalogViews = () => within(screen.getByRole('navigation', { name: 'Catalog views' }));
 const inventoryViews = () => within(screen.getByRole('navigation', { name: 'Inventory views' }));
+const slotTabs = () => within(screen.getByRole('navigation', { name: 'Part slots' }));
 
 afterEach(cleanup);
 
@@ -253,8 +254,10 @@ describe('BrPage', () => {
       ['/baraba-ride/catalog/nowhere', '/baraba-ride/catalog'],
       ['/baraba-ride/inventory/nowhere', '/baraba-ride/inventory'],
       ['/baraba-ride?product=BR-01', '/baraba-ride/catalog/products/BR-01'],
-      ['/baraba-ride?view=parts', '/baraba-ride/catalog/parts'],
+      ['/baraba-ride?view=parts', '/baraba-ride/catalog/parts/cowl'],
       ['/baraba-ride?view=parts&product=BR-01', '/baraba-ride/catalog/products/BR-01'],
+      ['/baraba-ride/catalog/parts', '/baraba-ride/catalog/parts/cowl'],
+      ['/baraba-ride/catalog/parts/wing', '/baraba-ride/catalog/parts/cowl'],
     ])('sends %s to %s', (from, to) => {
       renderAt(from);
       expect(location()).toBe(to);
@@ -273,6 +276,7 @@ describe('BrPage', () => {
     it('shows the parts view after an earlier parts link', () => {
       renderAt('/baraba-ride?view=parts');
       expect(screen.getByRole('region', { name: 'Parts' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Cowls' })).toBeInTheDocument();
     });
   });
 
@@ -315,8 +319,8 @@ describe('BrPage', () => {
       const user = userEvent.setup();
       renderAt('/baraba-ride/catalog');
       await user.click(catalogViews().getByRole('link', { name: 'Parts' }));
-      expect(location()).toBe('/baraba-ride/catalog/parts');
-      expect(screen.getByRole('region', { name: 'Parts' })).toBeInTheDocument();
+      expect(location()).toBe('/baraba-ride/catalog/parts/cowl');
+      expect(screen.getByRole('region', { name: 'Cowls' })).toBeInTheDocument();
       expect(catalogViews().getByRole('link', { name: 'Parts' })).toHaveAttribute(
         'aria-current',
         'page',
@@ -325,15 +329,45 @@ describe('BrPage', () => {
         'aria-current',
       );
 
+      await user.click(slotTabs().getByRole('link', { name: 'Bumpers' }));
+      expect(location()).toBe('/baraba-ride/catalog/parts/bumper');
+      expect(slotTabs().getByRole('link', { name: 'Bumpers' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(screen.queryByRole('region', { name: 'Cowls' })).toBeNull();
+
       const sources = screen.getByRole('list', { name: 'Dual Blade found in' });
       await user.click(within(sources).getByRole('link', { name: 'BR-08 Stallion Kit' }));
       expect(location()).toBe('/baraba-ride/catalog/products/BR-08');
       expect(screen.getByRole('heading', { level: 2, name: 'Stallion Kit' })).toBeInTheDocument();
     });
 
-    it('opens the parts view by address', () => {
-      renderAt('/baraba-ride/catalog/parts');
-      expect(screen.getByRole('region', { name: 'Parts' })).toBeInTheDocument();
+    it('opens a slot of the parts view by address, with Parts current', () => {
+      renderAt('/baraba-ride/catalog/parts/tire');
+      expect(location()).toBe('/baraba-ride/catalog/parts/tire');
+      expect(screen.getByRole('region', { name: 'Tires' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'H36' })).toBeInTheDocument();
+      expect(catalogViews().getByRole('link', { name: 'Parts' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(catalogViews().getByRole('link', { name: 'Products' })).not.toHaveAttribute(
+        'aria-current',
+      );
+    });
+
+    it('selects a slot from the slot sub-navigation', async () => {
+      const user = userEvent.setup();
+      renderAt('/baraba-ride/catalog/parts/cowl');
+      await user.click(slotTabs().getByRole('link', { name: 'Tires' }));
+      expect(location()).toBe('/baraba-ride/catalog/parts/tire');
+      expect(screen.getByRole('region', { name: 'Tires' })).toBeInTheDocument();
+    });
+
+    it('shows no slot sub-navigation outside the parts view', () => {
+      renderAt('/baraba-ride/catalog');
+      expect(screen.queryByRole('navigation', { name: 'Part slots' })).toBeNull();
     });
 
     it('falls back to the list for an unknown product code', () => {
