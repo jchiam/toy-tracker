@@ -153,6 +153,12 @@
   font-size: var(--typography-font-size-xl);
 }
 
+.br-part-subtitle {
+  margin: 0;
+  font-size: var(--typography-font-size-sm);
+  color: var(--color-text-dim);
+}
+
 .br-name-ja {
   margin: 0;
   font-size: var(--typography-font-size-sm);

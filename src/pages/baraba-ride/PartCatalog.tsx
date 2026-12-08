@@ -57,6 +57,7 @@ export function PartCatalog({ parts, products, productParts, slot }: PartCatalog
                 />
                 <span className="br-slot">{SLOT_LABELS[part.slot]}</span>
                 <h3 className="br-part-name">{part.nameEn}</h3>
+                {part.subtitle && <p className="br-part-subtitle">{part.subtitle}</p>}
                 {part.nameJa !== part.nameEn && (
                   <p className="br-name-ja" lang="ja">
                     {part.nameJa}
