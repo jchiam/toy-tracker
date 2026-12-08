@@ -47,6 +47,9 @@ export function validateCatalog(
     if (!part.id.startsWith(`${part.slot}:`)) {
       errors.push(`Part id "${part.id}" does not match its slot "${part.slot}"`);
     }
+    if (part.subtitle !== undefined && part.subtitle.trim() === '') {
+      errors.push(`Part "${part.id}" has an empty subtitle`);
+    }
     partsById.set(part.id, part);
   }
 

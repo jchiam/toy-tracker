@@ -64,6 +64,20 @@ test('parts view shows one slot per tab and links to products', async ({ page })
   await expect(page).toHaveURL('/baraba-ride/catalog');
 });
 
+test('a part subtitle sits closer to its name than to its variants', async ({ page }) => {
+  await page.goto('/baraba-ride/catalog/parts/tire');
+  const heading = await page.getByRole('heading', { name: 'H36', exact: true }).boundingBox();
+  const subtitle = await page
+    .locator('.br-part-heading', { hasText: 'H36' })
+    .getByText('Horn')
+    .boundingBox();
+  const strip = await page.getByRole('list', { name: 'H36 variants' }).boundingBox();
+  expect(heading && subtitle && strip).toBeTruthy();
+  const nameGap = subtitle!.y - (heading!.y + heading!.height);
+  const stripGap = strip!.y - (subtitle!.y + subtitle!.height);
+  expect(nameGap).toBeLessThan(stripGap);
+});
+
 test('segment navigation switches between Catalog, Inventory and Builds', async ({ page }) => {
   await page.goto('/baraba-ride/catalog');
   const segments = page.getByRole('navigation', { name: 'Segments' });

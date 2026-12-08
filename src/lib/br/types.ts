@@ -52,6 +52,8 @@ export interface Part {
   slot: Slot;
   nameEn: string;
   nameJa: string;
+  /** English gloss of the name, e.g. what a tire code's letters stand for. Display only. */
+  subtitle?: string;
 }
 
 /** A region of a product shot, in source pixels. */

@@ -102,6 +102,24 @@ describe('validateCatalog', () => {
     expect(errors).toContain('Part id "bumper:h36" does not match its slot "tire"');
   });
 
+  it('rejects a blank subtitle, naming the part', () => {
+    const { errors } = validateCatalog(
+      products,
+      [parts[0], { ...parts[1], subtitle: '  ' }],
+      mapping,
+    );
+    expect(errors).toEqual(['Part "tire:h36" has an empty subtitle']);
+  });
+
+  it('accepts a part with a subtitle and one without', () => {
+    const { errors } = validateCatalog(
+      products,
+      [parts[0], { ...parts[1], subtitle: 'Horn' }],
+      mapping,
+    );
+    expect(errors).toEqual([]);
+  });
+
   it('reports part-bearing products with no mapping without failing', () => {
     expect(validateCatalog(products, parts, [])).toEqual({
       errors: [],

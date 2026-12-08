@@ -91,6 +91,34 @@ describe('PartCatalog', () => {
     expect(slotTabs().getByRole('link', { name: 'Tires' })).toBeInTheDocument();
   });
 
+  it('explains each tire code under its name', () => {
+    renderParts('tire');
+    for (const [code, subtitle] of [
+      ['RW32', 'Right Wing'],
+      ['LW32', 'Left Wing'],
+      ['H36', 'Horn'],
+      ['C36', 'Claw'],
+    ]) {
+      const heading = screen.getByRole('heading', { name: code });
+      expect(heading.nextElementSibling).toHaveTextContent(subtitle);
+      expect(heading.nextElementSibling).toHaveClass('br-part-subtitle');
+    }
+  });
+
+  it('groups a subtitle with its part name', () => {
+    renderParts('tire');
+    const heading = screen.getByRole('heading', { name: 'H36' });
+    const block = heading.closest<HTMLElement>('.br-part-heading');
+    expect(block).not.toBeNull();
+    expect(within(block!).getByText('Horn')).toHaveClass('br-part-subtitle');
+  });
+
+  it('shows no subtitle for a part without one', () => {
+    renderParts('cowl');
+    const card = screen.getByRole('heading', { name: 'Storm Falcon' }).closest('li')!;
+    expect(card.querySelector('.br-part-subtitle')).toBeNull();
+  });
+
   it('lists the products containing a part, with quantities and links', () => {
     renderParts('tire');
     const sources = screen.getByRole('list', { name: 'H36 found in' });
