@@ -4,7 +4,23 @@ import {
   purchasableProducts,
   resolveItem,
   resolveProductContents,
+  slotsWithParts,
+  PARTS,
 } from './catalog';
+
+describe('slotsWithParts', () => {
+  it('lists every slot of the full catalog in slot order', () => {
+    expect(slotsWithParts()).toEqual(['cowl', 'bumper', 'tire', 'chassis']);
+  });
+
+  it('omits a slot with no parts', () => {
+    expect(slotsWithParts(PARTS.filter((p) => p.slot !== 'bumper'))).toEqual([
+      'cowl',
+      'tire',
+      'chassis',
+    ]);
+  });
+});
 
 describe('resolveItem', () => {
   it('resolves a part id to its part', () => {

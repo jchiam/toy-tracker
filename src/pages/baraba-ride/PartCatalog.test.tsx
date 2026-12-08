@@ -3,14 +3,26 @@ import { render, screen, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { PartCatalog } from './PartCatalog';
 import { ACCESSORIES, PARTS, PRODUCTS, PRODUCT_PARTS } from '@/lib/br/catalog';
-import type { Part } from '@/lib/br/types';
+import type { Part, Slot } from '@/lib/br/types';
+import { SLOTS } from '@/lib/br/types';
 
-function renderParts(parts: Part[] = PARTS) {
+const PROTOTYPE: Part = {
+  id: 'bumper:prototype',
+  slot: 'bumper',
+  nameEn: 'Prototype',
+  nameJa: 'プロトタイプ',
+};
+
+function renderParts(slot: Slot, parts: Part[] = PARTS) {
   return render(
-    <MemoryRouter initialEntries={['/baraba-ride/catalog/parts']}>
-      <PartCatalog parts={parts} products={PRODUCTS} productParts={PRODUCT_PARTS} />
+    <MemoryRouter initialEntries={[`/baraba-ride/catalog/parts/${slot}`]}>
+      <PartCatalog parts={parts} products={PRODUCTS} productParts={PRODUCT_PARTS} slot={slot} />
     </MemoryRouter>,
   );
+}
+
+function slotTabs() {
+  return within(screen.getByRole('navigation', { name: 'Part slots' }));
 }
 
 afterEach(() => {
@@ -19,11 +31,32 @@ afterEach(() => {
 });
 
 describe('PartCatalog', () => {
-  it('groups parts under their slot headings', () => {
-    renderParts();
+  it('offers one tab per slot, in slot order, linking to its address', () => {
+    renderParts('cowl');
+    const tabs = slotTabs().getAllByRole('link');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Cowls', 'Bumpers', 'Tires', 'Chassis']);
+    expect(slotTabs().getByRole('link', { name: 'Tires' })).toHaveAttribute(
+      'href',
+      '/baraba-ride/catalog/parts/tire',
+    );
+  });
+
+  it('marks the shown slot as current', () => {
+    renderParts('chassis');
+    expect(slotTabs().getByRole('link', { name: 'Chassis' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const name of ['Cowls', 'Bumpers', 'Tires']) {
+      expect(slotTabs().getByRole('link', { name })).not.toHaveAttribute('aria-current');
+    }
+  });
+
+  it('shows only the parts of the chosen slot, under its heading', () => {
+    renderParts('bumper');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Cowls', 'Bumpers', 'Tires', 'Chassis']);
+    ).toEqual(['Bumpers']);
 
     const bumpers = screen.getByRole('region', { name: 'Bumpers' });
     expect(
@@ -31,26 +64,35 @@ describe('PartCatalog', () => {
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(['Dual Blade', 'Wide Shield', 'Mega Launcher']);
+    expect(screen.queryByRole('heading', { name: 'Storm Falcon' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'H36' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Alpha' })).toBeNull();
   });
 
-  it('lists no accessory, even though the mapping references them', () => {
-    renderParts();
+  it('lists no accessory in any slot, even though the mapping references them', () => {
     expect(ACCESSORIES.length).toBeGreaterThan(0);
-    for (const accessory of ACCESSORIES) {
-      expect(screen.queryByRole('heading', { name: accessory.nameEn })).toBeNull();
+    for (const slot of SLOTS) {
+      renderParts(slot);
+      for (const accessory of ACCESSORIES) {
+        expect(screen.queryByRole('heading', { name: accessory.nameEn })).toBeNull();
+      }
+      expect(screen.queryByText(/charger/i)).toBeNull();
+      expect(screen.queryByText(/colosseum/i)).toBeNull();
+      cleanup();
     }
-    expect(screen.queryByText(/charger/i)).toBeNull();
-    expect(screen.queryByText(/colosseum/i)).toBeNull();
   });
 
-  it('omits slots that have no parts', () => {
-    renderParts(PARTS.filter((p) => p.slot !== 'chassis'));
-    expect(screen.queryByRole('heading', { name: 'Chassis' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Tires' })).toBeInTheDocument();
+  it('offers no tab for a slot that has no parts', () => {
+    renderParts(
+      'tire',
+      PARTS.filter((p) => p.slot !== 'chassis'),
+    );
+    expect(slotTabs().queryByRole('link', { name: 'Chassis' })).toBeNull();
+    expect(slotTabs().getByRole('link', { name: 'Tires' })).toBeInTheDocument();
   });
 
   it('lists the products containing a part, with quantities and links', () => {
-    renderParts();
+    renderParts('tire');
     const sources = screen.getByRole('list', { name: 'H36 found in' });
     expect(
       within(sources)
@@ -64,10 +106,7 @@ describe('PartCatalog', () => {
   });
 
   it('notes parts that no product mapping references', () => {
-    renderParts([
-      ...PARTS,
-      { id: 'bumper:prototype', slot: 'bumper', nameEn: 'Prototype', nameJa: 'プロトタイプ' },
-    ]);
+    renderParts('bumper', [...PARTS, PROTOTYPE]);
     const card = screen.getByRole('heading', { name: 'Prototype' }).closest('li')!;
     expect(within(card).getByText('Source product unknown')).toBeInTheDocument();
     expect(screen.getAllByText('Source product unknown')).toHaveLength(1);
@@ -75,7 +114,7 @@ describe('PartCatalog', () => {
 
   it('shows each variant of a part in product-code order, with colour and product', () => {
     vi.stubEnv('VITE_IMAGEKIT_URL_ENDPOINT', 'https://ik.imagekit.io/example');
-    renderParts();
+    renderParts('cowl');
     const variants = within(screen.getByRole('list', { name: 'Storm Falcon variants' }));
     expect(variants.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'WhiteBR-01',
@@ -88,7 +127,7 @@ describe('PartCatalog', () => {
   });
 
   it('links a variant to the product it ships in', () => {
-    renderParts();
+    renderParts('cowl');
     const variants = within(screen.getByRole('list', { name: 'Storm Falcon variants' }));
     expect(variants.getAllByRole('link')[2]).toHaveAttribute(
       'href',
@@ -98,7 +137,7 @@ describe('PartCatalog', () => {
 
   it('uses the first variant as the image of the part itself', () => {
     vi.stubEnv('VITE_IMAGEKIT_URL_ENDPOINT', 'https://ik.imagekit.io/example');
-    renderParts();
+    renderParts('cowl');
     const card = screen.getByRole('heading', { name: 'Storm Falcon' }).closest('li')!;
     expect(within(card).getByRole('img', { name: 'Storm Falcon' }).getAttribute('src')).toBe(
       within(card).getByRole('img', { name: 'Storm Falcon, White' }).getAttribute('src'),
@@ -106,10 +145,7 @@ describe('PartCatalog', () => {
   });
 
   it('shows a placeholder and no variants for a part with no recorded variant', () => {
-    renderParts([
-      ...PARTS,
-      { id: 'bumper:prototype', slot: 'bumper', nameEn: 'Prototype', nameJa: 'プロトタイプ' },
-    ]);
+    renderParts('bumper', [...PARTS, PROTOTYPE]);
     const card = screen.getByRole('heading', { name: 'Prototype' }).closest('li')!;
     expect(within(card).getByRole('img', { name: 'Prototype' })).toHaveClass(
       'br-image-placeholder',

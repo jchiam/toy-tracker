@@ -10,8 +10,15 @@ import {
 } from 'react-router';
 import type { GamePageProps } from '@/lib/games';
 import { AuthGate } from '@/components/AuthGate';
-import { PARTS, PRODUCTS, PRODUCT_PARTS, resolveProductParts } from '@/lib/br/catalog';
+import {
+  PARTS,
+  PRODUCTS,
+  PRODUCT_PARTS,
+  resolveProductParts,
+  slotsWithParts,
+} from '@/lib/br/catalog';
 import { brRoutes } from '@/lib/br/routes';
+import type { Slot } from '@/lib/br/types';
 import { ProductCatalog } from './ProductCatalog';
 import { ProductDetail } from './ProductDetail';
 import { PartCatalog } from './PartCatalog';
@@ -43,9 +50,31 @@ function ProductRoute() {
   );
 }
 
+/** One slot of the parts view; the bare address, an unknown slot or an empty slot go to the first slot. */
+function PartsRoute() {
+  const slots = slotsWithParts(PARTS);
+  // With no parts there is no slot to default to; leave for the product list.
+  if (slots.length === 0) return <Navigate to={brRoutes.catalog} replace />;
+  return (
+    <Routes>
+      <Route index element={<Navigate to={brRoutes.partSlot(slots[0])} replace />} />
+      <Route path=":slot" element={<PartSlotRoute slots={slots} />} />
+    </Routes>
+  );
+}
+
+function PartSlotRoute({ slots }: { slots: Slot[] }) {
+  const { slot } = useParams();
+  const current = slots.find((s) => s === slot);
+  if (!current) return <Navigate to={brRoutes.parts} replace />;
+  return (
+    <PartCatalog parts={PARTS} products={PRODUCTS} productParts={PRODUCT_PARTS} slot={current} />
+  );
+}
+
 function CatalogSegment() {
-  // Products stays current on a product's detail, so only Parts is matched.
-  const showParts = useMatch(brRoutes.parts) !== null;
+  // Products stays current on a product's detail, so only Parts is matched, on any slot.
+  const showParts = useMatch(`${brRoutes.parts}/*`) !== null;
 
   return (
     <>
@@ -61,10 +90,7 @@ function CatalogSegment() {
       <Routes>
         <Route index element={<ProductCatalog products={PRODUCTS} />} />
         <Route path="products/:code" element={<ProductRoute />} />
-        <Route
-          path="parts"
-          element={<PartCatalog parts={PARTS} products={PRODUCTS} productParts={PRODUCT_PARTS} />}
-        />
+        <Route path="parts/*" element={<PartsRoute />} />
         <Route path="*" element={<Navigate to={brRoutes.catalog} replace />} />
       </Routes>
     </>

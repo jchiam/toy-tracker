@@ -60,7 +60,7 @@ Opening `/baraba-ride` while signed in SHALL show the Catalog segment at `/barab
 
 ### Requirement: Earlier query-string links redirect
 
-Links in the earlier query-string form SHALL lead to the matching view: `/baraba-ride?product=<code>` to `/baraba-ride/catalog/products/<code>`, and `/baraba-ride?view=parts` to `/baraba-ride/catalog/parts`. When both parameters are present, the product SHALL take precedence.
+Links in the earlier query-string form SHALL lead to the matching view: `/baraba-ride?product=<code>` to `/baraba-ride/catalog/products/<code>`, and `/baraba-ride?view=parts` to the parts view's default slot address (`/baraba-ride/catalog/parts/cowl` today). When both parameters are present, the product SHALL take precedence.
 
 #### Scenario: Earlier product link
 
@@ -70,7 +70,7 @@ Links in the earlier query-string form SHALL lead to the matching view: `/baraba
 #### Scenario: Earlier parts link
 
 - **WHEN** a signed-in user opens `/baraba-ride?view=parts`
-- **THEN** the address becomes `/baraba-ride/catalog/parts` and the parts view is shown
+- **THEN** the address becomes `/baraba-ride/catalog/parts/cowl` and the parts view is shown
 
 #### Scenario: Both parameters present
 
@@ -79,7 +79,7 @@ Links in the earlier query-string form SHALL lead to the matching view: `/baraba
 
 ### Requirement: Catalog offers Products and Parts views
 
-Within the Catalog segment the page SHALL show a sub-navigation offering Products and Parts and SHALL indicate the current one. Products SHALL be indicated on both the product list and a product's detail. The sub-navigation SHALL NOT appear in the Builds segment. Inventory has its own sub-navigation per "Inventory offers Items and Purchases views".
+Within the Catalog segment the page SHALL show a sub-navigation offering Products and Parts and SHALL indicate the current one. Products SHALL be indicated on both the product list and a product's detail. Parts SHALL be indicated on every slot of the parts view. The sub-navigation SHALL NOT appear in the Builds segment. Inventory has its own sub-navigation per "Inventory offers Items and Purchases views".
 
 #### Scenario: Products current on the list
 
@@ -94,7 +94,12 @@ Within the Catalog segment the page SHALL show a sub-navigation offering Product
 #### Scenario: Parts current on the parts view
 
 - **WHEN** the user selects Parts in the sub-navigation
-- **THEN** the address becomes `/baraba-ride/catalog/parts` and Parts is shown as current
+- **THEN** the address becomes `/baraba-ride/catalog/parts/cowl` and Parts is shown as current
+
+#### Scenario: Parts current on any slot
+
+- **WHEN** a signed-in user opens `/baraba-ride/catalog/parts/tire`
+- **THEN** the sub-navigation shows Parts as current
 
 #### Scenario: Absent outside Catalog
 
