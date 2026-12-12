@@ -48,24 +48,45 @@ jobs:
         run: |
           git diff --quiet && echo "changed=false" >> $GITHUB_OUTPUT || echo "changed=true" >> $GITHUB_OUTPUT
 
+      # A PR opened with GITHUB_TOKEN does not trigger ci.yml, so the suite runs
+      # here instead. A failure does not stop the PR: it opens as a draft that
+      # says so, and the fix lands on its branch.
+      - name: Run unit tests
+        id: tests
+        if: steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        run: npm test
+
       - name: Create PR
         if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TESTS: ${{ steps.tests.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PR_BODY: |
             Automated weekly update of the Baraba Ride product catalog and product shots from the official [Bandai lineup](https://toy.bandai.co.jp/ja/series/barabaride/lineup/).
 
             New products arrive without part mappings: curate `parts.json` / `product-parts.json` / `accessories.json` by hand once they are released.
+
+            This PR was opened by GitHub Actions, so `ci.yml` does not run on it until a person pushes to the branch (or closes and reopens it).
         run: |
           BRANCH="chore/update-br-data-$(date -u +%Y%m%d)"
+          DRAFT=""
+          if [ "$TESTS" = "success" ]; then
+            BODY="$PR_BODY"$'\n'"Unit tests passed in the [update run]($RUN_URL)."
+          else
+            DRAFT="--draft"
+            BODY="$PR_BODY"$'\n'"**Unit tests failed** in the [update run]($RUN_URL): fix them on this branch before merging."
+          fi
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git checkout -b "$BRANCH"
           git add -A
-          git commit -m "chore(br): update Baraba Ride catalog"
+          # The husky hooks are for people; the suite already ran above.
+          HUSKY=0 git commit -m "chore(br): update Baraba Ride catalog"
           git push --no-verify origin "$BRANCH"
-          gh pr create \
+          gh pr create $DRAFT \
             --title "chore(br): update Baraba Ride catalog" \
-            --body "$PR_BODY" \
+            --body "$BODY" \
             --base main \
             --head "$BRANCH"

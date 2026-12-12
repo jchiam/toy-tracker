@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { signIn } from './helpers/session';
+
+// Counts come from the committed catalog, so the weekly catalog update can add
+// products without editing this spec.
+const PRODUCTS: { code: string; style: string | null }[] = JSON.parse(
+  readFileSync(new URL('../src/data/br/products.json', import.meta.url), 'utf8'),
+);
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -13,14 +20,17 @@ test('catalog lists the lineup and filters by style', async ({ page }) => {
   await page.goto('/baraba-ride');
   await expect(page).toHaveURL('/baraba-ride/catalog');
   const products = page.getByRole('region', { name: 'Products' });
-  await expect(products.getByRole('link')).toHaveCount(14);
+  await expect(products.getByRole('link')).toHaveCount(PRODUCTS.length);
   await expect(products.getByRole('heading', { name: 'Fold Colosseum' })).toBeVisible();
   const tirePack = products.getByRole('link', { name: /BR-14/ });
   await expect(tirePack.getByText('Booster Pack')).toBeVisible();
   await expect(tirePack.locator('.br-badge-style')).toHaveCount(0);
 
   await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Spin' }).click();
-  await expect(products.getByRole('link')).toHaveCount(3);
+  await expect(products.getByRole('link')).toHaveCount(
+    PRODUCTS.filter((p) => p.style === 'spin').length,
+  );
+  await expect(products.getByRole('link', { name: /BR-07/ })).toBeVisible();
 });
 
 test('product detail shows named parts', async ({ page }) => {
