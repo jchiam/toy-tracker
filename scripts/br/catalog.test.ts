@@ -36,6 +36,9 @@ describe('parseLineup', () => {
       'BR-12',
       'BR-13',
       'BR-14',
+      'BR-15',
+      'BR-16',
+      'BR-CG',
     ]);
   });
 
@@ -53,11 +56,20 @@ describe('parseLineup', () => {
     expect(lineup.find((e) => e.code === 'BR-10')?.style).toBeNull();
   });
 
-  it('gives a booster pack listed under the tool style no style', () => {
+  it('gives a product listed with no style badge no style', () => {
     expect(lineup.find((e) => e.code === 'BR-14')).toEqual({
       code: 'BR-14',
       style: null,
       sourceId: '01_21326',
+    });
+    expect(lineup.find((e) => e.code === 'BR-16')?.style).toBeNull();
+  });
+
+  it('reads a lettered product code', () => {
+    expect(lineup.find((e) => e.code === 'BR-CG')).toEqual({
+      code: 'BR-CG',
+      style: 'upper',
+      sourceId: '01_21451',
     });
   });
 
@@ -190,6 +202,15 @@ describe('parseItemJa', () => {
     expect(parseItemJa(fixture('item-br-10.ja.html'), 'BR-10')).not.toHaveProperty('manualUrl');
   });
 
+  it('parses a product with a lettered code', () => {
+    const item = parseItemJa(fixture('item-br-cg.ja.html'), 'BR-CG');
+    expect(item.code).toBe('BR-CG');
+    expect(item.type).toBe('starter-set');
+    expect(item.nameJa).toBe('ガルダイーグル');
+    expect(item.price.amount).toBe(3850);
+    expect(item.releaseDate).toBe('2026-12-26');
+  });
+
   it('fails on a manual link that is not the official manual location', () => {
     const html = fixture('item-br-01.ja.html').replace(
       'https://toy.bandai.co.jp/manuals/pdf.php?id=2852278',
@@ -207,6 +228,10 @@ describe('parseItemEn', () => {
     expect(parseItemEn(fixture('item-br-14.en.html'), 'BR-14').nameEn).toBe(
       'Random Tire Collection Vol.1',
     );
+  });
+
+  it('reads a lettered product code', () => {
+    expect(parseItemEn(fixture('item-br-cg.en.html'), 'BR-CG').nameEn).toBe('Garuda Eagle');
   });
 
   it('keeps the DX acronym in capitals', () => {
@@ -273,5 +298,14 @@ describe('buildProduct and serializeProducts', () => {
     expect(a).toBe(b);
     expect(JSON.parse(a).map((p: { code: string }) => p.code)).toEqual(['BR-01', 'BR-07', 'BR-10']);
     expect(a.endsWith('\n')).toBe(true);
+  });
+
+  it('sorts lettered codes after numbered ones', () => {
+    const sorted = serializeProducts([build('BR-CG'), build('BR-14'), build('BR-01')]);
+    expect(JSON.parse(sorted).map((p: { code: string }) => p.code)).toEqual([
+      'BR-01',
+      'BR-14',
+      'BR-CG',
+    ]);
   });
 });
