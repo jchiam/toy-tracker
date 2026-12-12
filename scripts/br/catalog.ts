@@ -44,6 +44,9 @@ export interface ItemEn {
   nameEn: string;
 }
 
+// A product code is `BR-` then digits (`BR-01`) or capitals (`BR-CG`, a collab
+// model); the lineup and title patterns below accept both as `BR-[0-9A-Z]+`.
+
 const STYLE_CLASSES: Record<string, Style | null> = {
   '-upper': 'upper',
   '-spin': 'spin',
@@ -98,7 +101,7 @@ export function parseLineup(html: string): LineupEntry[] {
   $('a.p-productsListLink').each((_, el) => {
     const link = $(el);
     const alt = link.find('img.p-productsListTit__img').attr('alt') ?? '';
-    const code = alt.match(/^BR-\d+/)?.[0];
+    const code = alt.match(/^BR-[0-9A-Z]+/)?.[0];
     if (!code) {
       throw new CatalogParseError('lineup', 'code', `no BR code in "${alt}"`);
     }
@@ -108,15 +111,7 @@ export function parseLineup(html: string): LineupEntry[] {
       throw new CatalogParseError(code, 'sourceId', `unexpected link "${link.attr('href')}"`);
     }
 
-    const styleClasses = (link.find('.p-productsListVisual__style').attr('class') ?? '').split(
-      /\s+/,
-    );
-    const styleClass = styleClasses.find((c) => c in STYLE_CLASSES);
-    if (!styleClass) {
-      throw new CatalogParseError(code, 'style', `unknown style "${styleClasses.join(' ')}"`);
-    }
-
-    const entry: LineupEntry = { code, style: STYLE_CLASSES[styleClass], sourceId };
+    const entry: LineupEntry = { code, style: lineupStyle(link, code), sourceId };
     const seen = byCode.get(code);
     if (seen && (seen.sourceId !== entry.sourceId || seen.style !== entry.style)) {
       throw new CatalogParseError(code, 'lineup', 'duplicate entries disagree');
@@ -130,6 +125,21 @@ export function parseLineup(html: string): LineupEntry[] {
   return [...byCode.values()];
 }
 
+/**
+ * A product listed with no style badge (a booster pack, a lucky box) has no
+ * style. A badge naming an unknown style fails rather than being dropped.
+ */
+function lineupStyle(link: ReturnType<cheerio.CheerioAPI>, code: string): Style | null {
+  const badge = link.find('.p-productsListVisual__style');
+  if (badge.length === 0) return null;
+  const classes = (badge.attr('class') ?? '').split(/\s+/);
+  const styleClass = classes.find((c) => c in STYLE_CLASSES);
+  if (!styleClass) {
+    throw new CatalogParseError(code, 'style', `unknown style "${classes.join(' ')}"`);
+  }
+  return STYLE_CLASSES[styleClass];
+}
+
 function pageTitle($: cheerio.CheerioAPI): string {
   return $('title').text().split('|')[0].trim();
 }
@@ -138,7 +148,7 @@ export function parseItemJa(html: string, code: string): ItemJa {
   const $ = cheerio.load(html);
 
   const title = pageTitle($);
-  const titleMatch = title.match(/^バラバライド\s+(\S+)\s+(BR-\d+)\s+(.+)$/);
+  const titleMatch = title.match(/^バラバライド\s+(\S+)\s+(BR-[0-9A-Z]+)\s+(.+)$/);
   if (!titleMatch) {
     throw new CatalogParseError(code, 'name', `unexpected title "${title}"`);
   }
@@ -240,7 +250,7 @@ function parseContents($: cheerio.CheerioAPI, code: string): Product['contents']
 
 export function parseItemEn(html: string, code: string): ItemEn {
   const title = pageTitle(cheerio.load(html));
-  const match = title.match(/^BARABARIDE\s+.+?\s+(BR-\d+)\s+(.+)$/);
+  const match = title.match(/^BARABARIDE\s+.+?\s+(BR-[0-9A-Z]+)\s+(.+)$/);
   if (!match) {
     throw new CatalogParseError(code, 'nameEn', `unexpected title "${title}"`);
   }
@@ -284,12 +294,18 @@ export function buildProduct(entry: LineupEntry, ja: ItemJa, en: ItemEn): Produc
   };
 }
 
-function codeNumber(code: string): number {
-  return Number(code.replace('BR-', ''));
+/** Numbered codes in number order, then lettered codes (`BR-CG`) alphabetically. */
+function compareCodes(a: string, b: string): number {
+  const na = Number(a.replace('BR-', ''));
+  const nb = Number(b.replace('BR-', ''));
+  if (Number.isNaN(na) || Number.isNaN(nb)) {
+    return Number(Number.isNaN(na)) - Number(Number.isNaN(nb)) || a.localeCompare(b);
+  }
+  return na - nb;
 }
 
 /** Deterministic output: sorted by product code, fixed key order, trailing newline. */
 export function serializeProducts(products: Product[]): string {
-  const sorted = [...products].sort((a, b) => codeNumber(a.code) - codeNumber(b.code));
+  const sorted = [...products].sort((a, b) => compareCodes(a.code, b.code));
   return `${JSON.stringify(sorted, null, 2)}\n`;
 }
