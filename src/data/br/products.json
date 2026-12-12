@@ -317,7 +317,8 @@
       "/assets/baraba-ride/products/BR-11/5.jpg"
     ],
     "sourceId": "01_21323",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21323/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21323/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874214"
   },
   {
     "code": "BR-12",
@@ -344,7 +345,8 @@
       "/assets/baraba-ride/products/BR-12/7.jpg"
     ],
     "sourceId": "01_21324",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21324/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21324/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874215"
   },
   {
     "code": "BR-13",
@@ -369,7 +371,8 @@
       "/assets/baraba-ride/products/BR-13/5.jpg"
     ],
     "sourceId": "01_21325",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21325/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21325/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874216"
   },
   {
     "code": "BR-14",
@@ -398,6 +401,97 @@
       "/assets/baraba-ride/products/BR-14/8.jpg"
     ],
     "sourceId": "01_21326",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21326/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21326/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874217"
+  },
+  {
+    "code": "BR-15",
+    "nameEn": "Destroy Drabolt",
+    "nameJa": "デストロイドラボルト",
+    "type": "starter-set",
+    "style": "spin",
+    "price": {
+      "amount": 3300,
+      "currency": "JPY",
+      "taxIncluded": true
+    },
+    "releaseDate": "2026-12-26",
+    "contents": {
+      "cowl": 1,
+      "bumper": 1,
+      "tire": 4,
+      "chassis": 1,
+      "charger": 1,
+      "sticker": 1
+    },
+    "images": [
+      "/assets/baraba-ride/products/BR-15/1.jpg",
+      "/assets/baraba-ride/products/BR-15/2.jpg",
+      "/assets/baraba-ride/products/BR-15/3.jpg",
+      "/assets/baraba-ride/products/BR-15/4.jpg",
+      "/assets/baraba-ride/products/BR-15/5.jpg"
+    ],
+    "sourceId": "01_21417",
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21417/"
+  },
+  {
+    "code": "BR-16",
+    "nameEn": "Barabaluckybox 2027",
+    "nameJa": "バラバラッキーボックス2027",
+    "type": "booster-set",
+    "style": null,
+    "price": {
+      "amount": 1540,
+      "currency": "JPY",
+      "taxIncluded": true
+    },
+    "releaseDate": "2026-12-26",
+    "contents": {
+      "cowl": 1,
+      "bumper": 1,
+      "tire": 4
+    },
+    "images": [
+      "/assets/baraba-ride/products/BR-16/1.jpg",
+      "/assets/baraba-ride/products/BR-16/2.jpg",
+      "/assets/baraba-ride/products/BR-16/3.jpg",
+      "/assets/baraba-ride/products/BR-16/4.jpg",
+      "/assets/baraba-ride/products/BR-16/5.jpg",
+      "/assets/baraba-ride/products/BR-16/6.jpg",
+      "/assets/baraba-ride/products/BR-16/7.jpg",
+      "/assets/baraba-ride/products/BR-16/8.jpg"
+    ],
+    "sourceId": "01_21416",
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21416/"
+  },
+  {
+    "code": "BR-CG",
+    "nameEn": "Garuda Eagle",
+    "nameJa": "ガルダイーグル",
+    "type": "starter-set",
+    "style": "upper",
+    "price": {
+      "amount": 3850,
+      "currency": "JPY",
+      "taxIncluded": true
+    },
+    "releaseDate": "2026-12-26",
+    "contents": {
+      "cowl": 1,
+      "bumper": 1,
+      "tire": 4,
+      "chassis": 1,
+      "charger": 1,
+      "sticker": 1
+    },
+    "images": [
+      "/assets/baraba-ride/products/BR-CG/1.jpg",
+      "/assets/baraba-ride/products/BR-CG/2.jpg",
+      "/assets/baraba-ride/products/BR-CG/3.jpg",
+      "/assets/baraba-ride/products/BR-CG/4.jpg",
+      "/assets/baraba-ride/products/BR-CG/5.jpg"
+    ],
+    "sourceId": "01_21451",
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21451/"
   }
 ]
