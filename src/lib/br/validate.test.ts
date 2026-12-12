@@ -289,7 +289,7 @@ describe('committed catalog data', () => {
     const images = PRODUCTS.flatMap((p) => p.images);
     expect(images.length).toBeGreaterThan(0);
     for (const path of images) {
-      expect(path).toMatch(/^\/assets\/baraba-ride\/products\/BR-\d+\/\d+\.jpg$/);
+      expect(path).toMatch(/^\/assets\/baraba-ride\/products\/BR-[0-9A-Z]+\/\d+\.jpg$/);
     }
     expect(JSON.stringify([PRODUCTS, PRODUCT_PARTS])).not.toMatch(
       /https?:\/\/[^"]*\.(jpg|png|webp)/,

@@ -16,6 +16,12 @@ function renderCatalog() {
 const listedCodes = () =>
   screen.queryAllByRole('link').map((link) => link.querySelector('.br-code')?.textContent);
 
+// Expectations are derived from the committed catalog, so the weekly catalog
+// update can add products without editing these tests. Each derived list is
+// also pinned to known members, so an empty filter result cannot pass.
+const codesWhere = (keep: (p: (typeof PRODUCTS)[number]) => boolean) =>
+  PRODUCTS.filter(keep).map((p) => p.code);
+
 const filter = (group: string, name: string) =>
   within(screen.getByRole('group', { name: group })).getByRole('button', { name });
 
@@ -25,9 +31,11 @@ afterEach(() => {
 });
 
 describe('ProductCatalog', () => {
-  it('lists the launch lineup in code order', () => {
+  it('lists every product in code order', () => {
     renderCatalog();
-    expect(listedCodes()).toEqual([
+    const listed = listedCodes();
+    expect(listed).toEqual(PRODUCTS.map((p) => p.code));
+    expect(listed.slice(0, 14)).toEqual([
       'BR-01',
       'BR-02',
       'BR-03',
@@ -77,16 +85,19 @@ describe('ProductCatalog', () => {
     const user = userEvent.setup();
     renderCatalog();
     await user.click(filter('Type', 'Booster Pack'));
-    expect(listedCodes()).toEqual(['BR-14']);
+    expect(listedCodes()).toEqual(codesWhere((p) => p.type === 'booster-pack'));
+    expect(listedCodes()).toContain('BR-14');
     await user.click(filter('Type', 'Set'));
-    expect(listedCodes()).toEqual(['BR-12']);
+    expect(listedCodes()).toEqual(codesWhere((p) => p.type === 'set'));
+    expect(listedCodes()).toContain('BR-12');
   });
 
   it('filters by style', async () => {
     const user = userEvent.setup();
     renderCatalog();
     await user.click(filter('Style', 'Spin'));
-    expect(listedCodes()).toEqual(['BR-02', 'BR-05', 'BR-07']);
+    expect(listedCodes()).toEqual(codesWhere((p) => p.style === 'spin'));
+    expect(listedCodes()).toEqual(expect.arrayContaining(['BR-02', 'BR-05', 'BR-07']));
   });
 
   it('combines type and style filters', async () => {
@@ -94,7 +105,11 @@ describe('ProductCatalog', () => {
     renderCatalog();
     await user.click(filter('Style', 'Spin'));
     await user.click(filter('Type', 'Starter Set'));
-    expect(listedCodes()).toEqual(['BR-02', 'BR-05']);
+    expect(listedCodes()).toEqual(
+      codesWhere((p) => p.style === 'spin' && p.type === 'starter-set'),
+    );
+    expect(listedCodes()).toEqual(expect.arrayContaining(['BR-02', 'BR-05']));
+    expect(listedCodes()).not.toContain('BR-07');
   });
 
   it('shows an empty state when nothing matches', async () => {
