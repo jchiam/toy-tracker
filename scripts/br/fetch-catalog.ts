@@ -1,6 +1,7 @@
 /**
  * Regenerates src/data/br/products.json from the official Baraba Ride pages.
- * Run manually with `npm run data:br` — never from CI or the app build.
+ * Run with `npm run data:br` — by hand or from the weekly update-br-data.yml
+ * workflow, never from the app build.
  *
  * Also publishes each product's official shots to the image CDN when
  * IMAGEKIT_PRIVATE_KEY is set (read from the environment or .env.local). Shots

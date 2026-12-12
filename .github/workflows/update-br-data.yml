@@ -1,0 +1,71 @@
+name: Update Baraba Ride catalog
+
+on:
+  schedule:
+    - cron: '0 0 * * 0' # Every Sunday at 00:00 UTC
+  workflow_dispatch: # Allow manual trigger
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      # Without the key the pipeline skips uploads but still writes shot paths,
+      # which would then point at images that are not on the CDN.
+      - name: Require ImageKit key
+        env:
+          IMAGEKIT_PRIVATE_KEY: ${{ secrets.IMAGEKIT_PRIVATE_KEY }}
+        run: |
+          if [ -z "$IMAGEKIT_PRIVATE_KEY" ]; then
+            echo "::error::Repository secret IMAGEKIT_PRIVATE_KEY is not set"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run update script
+        env:
+          IMAGEKIT_PRIVATE_KEY: ${{ secrets.IMAGEKIT_PRIVATE_KEY }}
+        run: npm run data:br
+
+      - name: Check for changes
+        id: changes
+        run: |
+          git diff --quiet && echo "changed=false" >> $GITHUB_OUTPUT || echo "changed=true" >> $GITHUB_OUTPUT
+
+      - name: Create PR
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BODY: |
+            Automated weekly update of the Baraba Ride product catalog and product shots from the official [Bandai lineup](https://toy.bandai.co.jp/ja/series/barabaride/lineup/).
+
+            New products arrive without part mappings: curate `parts.json` / `product-parts.json` / `accessories.json` by hand once they are released.
+        run: |
+          BRANCH="chore/update-br-data-$(date -u +%Y%m%d)"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -m "chore(br): update Baraba Ride catalog"
+          git push --no-verify origin "$BRANCH"
+          gh pr create \
+            --title "chore(br): update Baraba Ride catalog" \
+            --body "$PR_BODY" \
+            --base main \
+            --head "$BRANCH"

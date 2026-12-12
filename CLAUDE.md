@@ -19,7 +19,7 @@ npm run test:e2e       # Playwright, all browsers (starts its own vite server)
 npx playwright test --project=chromium   # e2e, chromium only
 npm run build:tokens   # regenerate src/styles/tokens.css from design-tokens.json
 npm run verify:csp     # verify vercel.json CSP connect-src includes VITE_SUPABASE_URL origin (skips if unset)
-npm run data:br        # regenerate src/data/br/products.json from the official Bandai site (manual; never in CI)
+npm run data:br        # regenerate src/data/br/products.json from the official Bandai site (also run weekly by update-br-data.yml)
 npm run storybook      # component workshop on port 6006
 ```
 
@@ -29,7 +29,7 @@ Git hooks (husky): pre-commit runs openspec validate + format:check + lint + tes
 
 ## CI
 
-GitHub Actions (`.github/workflows/`): `ci.yml` runs openspec validate (and fails on active changes with incomplete tasks), format:check, lint, `verify:csp` (against the `VITE_SUPABASE_URL` repo secret; skips when unset), unit tests, build, `npm audit --omit=dev` (production dependencies only), then a 3-browser Playwright job (with dummy Supabase env vars). No deploy step — deploys are handled outside CI. `codecov.yml` uploads coverage (needs `CODECOV_TOKEN`; upload failure doesn't fail CI).
+GitHub Actions (`.github/workflows/`): `ci.yml` runs openspec validate (and fails on active changes with incomplete tasks), format:check, lint, `verify:csp` (against the `VITE_SUPABASE_URL` repo secret; skips when unset), unit tests, build, `npm audit --omit=dev` (production dependencies only), then a 3-browser Playwright job (with dummy Supabase env vars). No deploy step — deploys are handled outside CI. `codecov.yml` uploads coverage (needs `CODECOV_TOKEN`; upload failure doesn't fail CI). `update-br-data.yml` runs `npm run data:br` every Sunday 00:00 UTC (and on manual dispatch) and opens a `chore(br):` PR when `src/data/br/` changed; it needs the `IMAGEKIT_PRIVATE_KEY` repo secret (fails fast when unset, since the pipeline would otherwise write shot paths it never uploaded) and the repo setting "Allow GitHub Actions to create and approve pull requests".
 
 ## OpenSpec
 
