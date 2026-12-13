@@ -2,7 +2,13 @@ import { useState } from 'react';
 import type { BrInventory } from '@/hooks/useBrInventory';
 import type { Build } from '@/lib/br/build-types';
 import { countInBuilds } from '@/lib/br/builds';
-import { groupInstancesByItem, type ItemGroup, type ItemSection } from '@/lib/br/inventory';
+import {
+  groupInstancesByItem,
+  type ItemGroup,
+  type ItemSection,
+  type StatusCounts,
+} from '@/lib/br/inventory';
+import type { Instance } from '@/lib/br/inventory-types';
 import { ACCESSORY_KIND_HEADINGS, SLOT_HEADINGS } from '@/lib/br/labels';
 import { ACCESSORY_KINDS, SLOTS, type AccessoryKind, type Slot } from '@/lib/br/types';
 import { InstanceList, type InstanceListActions } from './InstanceList';
@@ -32,6 +38,37 @@ function groupNameJa(group: ItemGroup): string | null {
   if (!group.item) return null;
   const nameJa = group.item.kind === 'part' ? group.item.part.nameJa : group.item.accessory.nameJa;
   return nameJa !== groupName(group) ? nameJa : null;
+}
+
+/** A part's subtitle, e.g. what a tire code's letters stand for. Accessories have none. */
+function groupSubtitle(group: ItemGroup): string | null {
+  return group.item?.kind === 'part' ? (group.item.part.subtitle ?? null) : null;
+}
+
+/** Row label for instances whose source records no variant. */
+const NO_VARIANT = 'Colour not recorded';
+
+interface ItemCountsProps {
+  instances: Instance[];
+  counts: StatusCounts;
+  claims?: Map<string, Build>;
+}
+
+/** Active, in-builds and free (when any are held), and retired (when non-zero) counts. */
+function ItemCounts({ instances, counts, claims }: ItemCountsProps) {
+  const inBuilds = claims ? countInBuilds(instances, claims) : 0;
+  return (
+    <span className="br-item-counts">
+      <span className="br-count-active">{counts.active} active</span>
+      {inBuilds > 0 && (
+        <>
+          <span className="br-count-in-builds">{inBuilds} in builds</span>
+          <span className="br-count-free">{counts.active - inBuilds} free</span>
+        </>
+      )}
+      {counts.retired > 0 && <span className="br-count-retired">{counts.retired} retired</span>}
+    </span>
+  );
 }
 
 type Dialog = 'purchase' | 'add' | null;
@@ -88,7 +125,9 @@ export function InventoryItems({ inventory, claims }: InventoryItemsProps) {
             {section.groups.map((group) => {
               const name = groupName(group);
               const nameJa = groupNameJa(group);
-              const inBuilds = claims ? countInBuilds(group.instances, claims) : 0;
+              const subtitle = groupSubtitle(group);
+              const split = group.variants.length > 1;
+              const onlyLabel = split ? null : group.variants[0].label;
               return (
                 <li key={group.itemId}>
                   <details className="br-item-group">
@@ -99,28 +138,50 @@ export function InventoryItems({ inventory, claims }: InventoryItemsProps) {
                           {nameJa}
                         </span>
                       )}
-                      <span className="br-item-counts">
-                        <span className="br-count-active">{group.counts.active} active</span>
-                        {inBuilds > 0 && (
-                          <>
-                            <span className="br-count-in-builds">{inBuilds} in builds</span>
-                            <span className="br-count-free">
-                              {group.counts.active - inBuilds} free
-                            </span>
-                          </>
-                        )}
-                        {group.counts.retired > 0 && (
-                          <span className="br-count-retired">{group.counts.retired} retired</span>
-                        )}
-                      </span>
+                      {subtitle && <span className="br-part-subtitle">{subtitle}</span>}
+                      {onlyLabel && <span className="br-variant-color">{onlyLabel}</span>}
+                      <ItemCounts
+                        instances={group.instances}
+                        counts={group.counts}
+                        claims={claims}
+                      />
                     </summary>
-                    <InstanceList
-                      instances={group.instances}
-                      purchases={purchases}
-                      actions={listActions}
-                      claims={claims}
-                      label={`${name} instances`}
-                    />
+                    {split ? (
+                      <ul className="br-list br-variant-groups" aria-label={`${name} variants`}>
+                        {group.variants.map((bucket) => {
+                          const label = bucket.label ?? NO_VARIANT;
+                          return (
+                            <li key={label}>
+                              <details className="br-variant-group">
+                                <summary>
+                                  <span className="br-variant-name">{label}</span>
+                                  <ItemCounts
+                                    instances={bucket.instances}
+                                    counts={bucket.counts}
+                                    claims={claims}
+                                  />
+                                </summary>
+                                <InstanceList
+                                  instances={bucket.instances}
+                                  purchases={purchases}
+                                  actions={listActions}
+                                  claims={claims}
+                                  label={`${name}, ${label}, instances`}
+                                />
+                              </details>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <InstanceList
+                        instances={group.instances}
+                        purchases={purchases}
+                        actions={listActions}
+                        claims={claims}
+                        label={`${name} instances`}
+                      />
+                    )}
                   </details>
                 </li>
               );

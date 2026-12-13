@@ -8,6 +8,28 @@ import { TIRE_POSITIONS } from '@/lib/br/build-types';
 import { claim, makeBuild } from '@/test/br-builds';
 import { makeInstance, makeInventory, makePurchase } from '@/test/br-inventory';
 
+// No committed part has both a differing Japanese name and a subtitle, so one
+// test-only id resolves to such a part; every other id uses the real catalog.
+vi.mock('@/lib/br/catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/br/catalog')>();
+  return {
+    ...actual,
+    resolveItem: (itemId: string) =>
+      itemId === 'cowl:test-both'
+        ? {
+            kind: 'part' as const,
+            part: {
+              id: 'cowl:test-both',
+              slot: 'cowl' as const,
+              nameEn: 'Test Cowl',
+              nameJa: 'テストカウル',
+              subtitle: 'Test Gloss',
+            },
+          }
+        : actual.resolveItem(itemId),
+  };
+});
+
 afterEach(cleanup);
 
 describe('InventoryItems', () => {
@@ -42,7 +64,7 @@ describe('InventoryItems', () => {
       purchases: [makePurchase({ id: 'p1', acquiredAt: '2026-09-20' })],
       instances: [
         makeInstance({ itemId: 'tire:rw32', purchaseId: 'p1' }),
-        makeInstance({ itemId: 'tire:rw32', variantProductCode: null, note: 'spare' }),
+        makeInstance({ itemId: 'tire:rw32', note: 'spare' }),
       ],
     });
     render(<InventoryItems inventory={inventory} />);
@@ -53,8 +75,59 @@ describe('InventoryItems', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('BR-01 Storm Falcon');
     expect(rows[0]).toHaveTextContent('Purchased Sep 20, 2026');
-    expect(rows[1]).toHaveTextContent('Unknown source');
+    expect(rows[1]).toHaveTextContent('BR-01 Storm Falcon');
     expect(rows[1]).toHaveTextContent('spare');
+  });
+
+  it('splits an item into variant rows with their own counts, no variant last', async () => {
+    const inventory = makeInventory({
+      instances: [
+        makeInstance({ itemId: 'charger:ride-charger', variantProductCode: 'BR-01' }),
+        makeInstance({ itemId: 'charger:ride-charger', variantProductCode: 'BR-02' }),
+        makeInstance({ itemId: 'charger:ride-charger', variantProductCode: 'BR-12' }),
+        makeInstance({ itemId: 'charger:ride-charger', variantProductCode: null, note: 'loose' }),
+      ],
+    });
+    render(<InventoryItems inventory={inventory} />);
+
+    const chargers = within(screen.getByRole('region', { name: 'Chargers' }));
+    expect(chargers.getByText('4 active')).toBeInTheDocument();
+    await userEvent.click(chargers.getByText('Ride Charger'));
+
+    const variants = chargers.getByRole('list', { name: 'Ride Charger variants' });
+    const rows = within(variants).getAllByRole('group');
+    expect(rows.map((row) => row.querySelector('summary')?.textContent)).toEqual([
+      'Blue · with Joint Lever1 active',
+      'Grey2 active',
+      'Colour not recorded1 active',
+    ]);
+
+    await userEvent.click(within(variants).getByText('Colour not recorded'));
+    const loose = within(
+      screen.getByRole('list', { name: 'Ride Charger, Colour not recorded, instances' }),
+    );
+    expect(loose.getAllByRole('listitem')).toHaveLength(1);
+    expect(loose.getByText(/Unknown source/)).toBeInTheDocument();
+  });
+
+  it('shows a single recorded variant beside the item name and lists instances directly', async () => {
+    const inventory = makeInventory({
+      instances: [
+        makeInstance({ itemId: 'charger:ride-charger', variantProductCode: 'BR-01' }),
+        makeInstance({ itemId: 'charger:ride-charger', variantProductCode: 'BR-03' }),
+      ],
+    });
+    render(<InventoryItems inventory={inventory} />);
+
+    const chargers = within(screen.getByRole('region', { name: 'Chargers' }));
+    expect(chargers.getByText('Grey')).toBeInTheDocument();
+    await userEvent.click(chargers.getByText('Ride Charger'));
+    expect(chargers.queryByRole('list', { name: 'Ride Charger variants' })).toBeNull();
+    expect(
+      within(chargers.getByRole('list', { name: 'Ride Charger instances' })).getAllByRole(
+        'listitem',
+      ),
+    ).toHaveLength(2);
   });
 
   it('routes retire, reactivate and delete to the inventory actions', async () => {
@@ -81,6 +154,71 @@ describe('InventoryItems', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
     await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(inventory.actions.deleteInstance).toHaveBeenCalledWith('a');
+  });
+
+  describe('sub-labels', () => {
+    const summaryOf = (name: string) =>
+      screen.getByText(name, { selector: '.br-item-name' }).closest('summary')!;
+
+    it("shows a tire's subtitle and no Japanese name equal to its code", () => {
+      render(
+        <InventoryItems
+          inventory={makeInventory({ instances: [makeInstance({ itemId: 'tire:rw32' })] })}
+        />,
+      );
+      const summary = summaryOf('RW32');
+      expect(within(summary).getByText('Right Wing')).toBeInTheDocument();
+      expect(summary.querySelector('.br-name-ja')).toBeNull();
+    });
+
+    it('shows only the Japanese name for a part without a subtitle', () => {
+      render(
+        <InventoryItems
+          inventory={makeInventory({ instances: [makeInstance({ itemId: 'cowl:storm-falcon' })] })}
+        />,
+      );
+      const summary = summaryOf('Storm Falcon');
+      expect(within(summary).getByText('ストームファルコン')).toBeInTheDocument();
+      expect(summary.querySelector('.br-part-subtitle')).toBeNull();
+    });
+
+    it("shows B32's provisional subtitle", () => {
+      render(
+        <InventoryItems
+          inventory={makeInventory({
+            instances: [makeInstance({ itemId: 'tire:b32', variantProductCode: 'BR-11' })],
+          })}
+        />,
+      );
+      const summary = summaryOf('B32');
+      expect(within(summary).getByText('Blade')).toBeInTheDocument();
+      expect(summary.querySelector('.br-name-ja')).toBeNull();
+    });
+
+    it('shows only the Japanese name for an accessory', () => {
+      render(
+        <InventoryItems
+          inventory={makeInventory({
+            instances: [makeInstance({ itemId: 'charger:ride-charger' })],
+          })}
+        />,
+      );
+      const summary = summaryOf('Ride Charger');
+      expect(within(summary).getByText('ライドチャージャー')).toBeInTheDocument();
+      expect(summary.querySelector('.br-part-subtitle')).toBeNull();
+    });
+
+    it('shows the Japanese name before the subtitle when a part has both', () => {
+      render(
+        <InventoryItems
+          inventory={makeInventory({
+            instances: [makeInstance({ itemId: 'cowl:test-both', variantProductCode: null })],
+          })}
+        />,
+      );
+      const labels = [...summaryOf('Test Cowl').querySelectorAll('.br-name-ja, .br-part-subtitle')];
+      expect(labels.map((label) => label.textContent)).toEqual(['テストカウル', 'Test Gloss']);
+    });
   });
 
   it('shows the empty state with calls to action', () => {
@@ -153,6 +291,34 @@ describe('InventoryItems with build claims', () => {
     expect(group.getByText('4 in builds')).toBeInTheDocument();
     expect(group.getByText('2 free')).toBeInTheDocument();
     expect(group.getByText('1 retired')).toBeInTheDocument();
+  });
+
+  it('counts builds per variant row', async () => {
+    // BR-01 ships Storm Falcon in White, BR-12 in Blue.
+    const white = [
+      makeInstance({ itemId: 'cowl:storm-falcon' }),
+      makeInstance({ itemId: 'cowl:storm-falcon' }),
+    ];
+    const blue = makeInstance({ itemId: 'cowl:storm-falcon', variantProductCode: 'BR-12' });
+    const built = makeBuild({ status: 'built', parts: [claim('cowl', white[0])] });
+    render(
+      <MemoryRouter>
+        <InventoryItems
+          inventory={makeInventory({ instances: [...white, blue] })}
+          claims={claims([built])}
+        />
+      </MemoryRouter>,
+    );
+
+    const cowls = within(screen.getByRole('region', { name: 'Cowls' }));
+    await userEvent.click(cowls.getByText('Storm Falcon'));
+    const rows = within(cowls.getByRole('list', { name: 'Storm Falcon variants' })).getAllByRole(
+      'group',
+    );
+    expect(rows.map((row) => row.querySelector('summary')?.textContent)).toEqual([
+      'Blue1 active',
+      'White2 active1 in builds1 free',
+    ]);
   });
 
   it('shows only the active count for an item with nothing in builds', () => {

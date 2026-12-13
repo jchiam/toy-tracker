@@ -174,7 +174,23 @@ describe('ProductDetail', () => {
     });
   });
 
-  it('shows the committed BR-12 box from its mapping, with its remarks', () => {
+  it('shows the committed BR-10 colosseum colour on its printed line', () => {
+    render(
+      <MemoryRouter>
+        <ProductDetail
+          product={product('BR-10')}
+          parts={resolveProductParts('BR-10')}
+          accessories={resolveProductAccessories('BR-10')}
+        />
+      </MemoryRouter>,
+    );
+    const box = within(screen.getByRole('region', { name: 'In the box' }));
+    expect(box.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Main unit × 1 · Black',
+    ]);
+  });
+
+  it('shows the committed BR-12 box from its mapping, with its colours and add-on', () => {
     render(
       <MemoryRouter>
         <ProductDetail
@@ -192,8 +208,8 @@ describe('ProductDetail', () => {
       'Bumper × 1',
       'Tire × 4',
       'Chassis × 1',
-      'Ride Charger × 1 · Blue. Includes a Joint Lever.',
-      'Fold Colosseum × 1 · White.',
+      'Ride Charger × 1 · Blue · with Joint Lever',
+      'Fold Colosseum × 1 · White',
     ]);
   });
 

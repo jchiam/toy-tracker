@@ -257,17 +257,60 @@ describe('validateCatalog', () => {
       expect(errors).toEqual(['BR-01 references unknown accessory "charger:ride-charger"']);
     });
 
-    it('rejects an accessory line that carries a variant', () => {
-      const bad = [
+    const withChargerVariant = (variant: unknown): ProductParts[] =>
+      [
+        {
+          ...mapping[0],
+          accessories: [{ accessoryId: 'charger:ride-charger', quantity: 1, variant }],
+        },
+      ] as unknown as ProductParts[];
+
+    it('accepts a colour-only accessory variant', () => {
+      const ok = withChargerVariant({ color: 'Grey' });
+      expect(validateCatalog(products, parts, ok, accessories).errors).toEqual([]);
+    });
+
+    it('rejects an accessory variant that carries an image, naming it', () => {
+      const bad = withChargerVariant({
+        color: 'Grey',
+        image: { shot: 1, crop: { x: 0, y: 0, w: 10, h: 10 } },
+      });
+      expect(validateCatalog(products, parts, bad, accessories).errors).toEqual([
+        'BR-01 "charger:ride-charger" is an accessory and cannot have a variant image',
+      ]);
+    });
+
+    it('accepts an accessory variant with an add-on', () => {
+      const ok = withChargerVariant({ color: 'Blue', addOn: 'Joint Lever' });
+      expect(validateCatalog(products, parts, ok, accessories).errors).toEqual([]);
+    });
+
+    it('rejects a blank accessory add-on, naming it', () => {
+      const bad = withChargerVariant({ color: 'Blue', addOn: '' });
+      expect(validateCatalog(products, parts, bad, accessories).errors).toEqual([
+        'BR-01 "charger:ride-charger" variant has an empty add-on',
+      ]);
+    });
+
+    it('rejects a blank accessory colour, naming it', () => {
+      const bad = withChargerVariant({ color: ' ' });
+      expect(validateCatalog(products, parts, bad, accessories).errors).toEqual([
+        'BR-01 "charger:ride-charger" variant has no colour',
+      ]);
+    });
+
+    it('rejects an item listed on two lines of one product, naming it', () => {
+      const bad: ProductParts[] = [
         {
           ...mapping[0],
           accessories: [
-            { accessoryId: 'charger:ride-charger', quantity: 1, variant: { color: 'Red' } },
+            { accessoryId: 'charger:ride-charger', quantity: 1 },
+            { accessoryId: 'charger:ride-charger', quantity: 1 },
           ],
         },
-      ] as unknown as ProductParts[];
+      ];
       expect(validateCatalog(products, parts, bad, accessories).errors).toEqual([
-        'BR-01 "charger:ride-charger" is an accessory and cannot have a variant',
+        'BR-01 lists "charger:ride-charger" on more than one line',
       ]);
     });
 
@@ -371,12 +414,16 @@ describe('committed catalog data', () => {
     expect(validateCatalog(PRODUCTS, PARTS, PRODUCT_PARTS, ACCESSORIES).missingImages).toEqual([]);
   });
 
-  it('maps every charger product and the colosseum to accessories', () => {
+  it('maps every charger product and the colosseum to accessories, with colours', () => {
     const byCode = new Map(PRODUCT_PARTS.map((e) => [e.productCode, e.accessories ?? []]));
     for (const code of ['BR-01', 'BR-02', 'BR-03', 'BR-04', 'BR-05', 'BR-06']) {
-      expect(byCode.get(code)).toEqual([{ accessoryId: 'charger:ride-charger', quantity: 1 }]);
+      expect(byCode.get(code)).toEqual([
+        { accessoryId: 'charger:ride-charger', quantity: 1, variant: { color: 'Grey' } },
+      ]);
     }
-    expect(byCode.get('BR-10')).toEqual([{ accessoryId: 'colosseum:fold-colosseum', quantity: 1 }]);
+    expect(byCode.get('BR-10')).toEqual([
+      { accessoryId: 'colosseum:fold-colosseum', quantity: 1, variant: { color: 'Black' } },
+    ]);
   });
 
   it('records every variant of a part in product-code order', () => {

@@ -98,6 +98,7 @@ describe('PartCatalog', () => {
       ['LW32', 'Left Wing'],
       ['H36', 'Horn'],
       ['C36', 'Claw'],
+      ['B32', 'Blade'],
     ]) {
       const heading = screen.getByRole('heading', { name: code });
       expect(heading.nextElementSibling).toHaveTextContent(subtitle);

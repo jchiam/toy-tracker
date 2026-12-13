@@ -78,9 +78,15 @@ export function validateCatalog(
     mapped.add(entry.productCode);
 
     const perSlot = new Map<Slot, number>();
+    // Colour is looked up by product and item, so each item has one line per product.
+    const listed = new Set<string>();
     for (const line of [...entry.parts, ...(entry.accessories ?? [])]) {
+      const item = 'partId' in line ? line.partId : line.accessoryId;
+      if (listed.has(item)) {
+        errors.push(`${entry.productCode} lists "${item}" on more than one line`);
+      }
+      listed.add(item);
       if (line.remarks !== undefined && line.remarks.trim() === '') {
-        const item = 'partId' in line ? line.partId : line.accessoryId;
         errors.push(`${entry.productCode} "${item}" has empty remarks`);
       }
     }
@@ -121,10 +127,22 @@ export function validateCatalog(
       if (!Number.isInteger(quantity) || quantity < 1) {
         errors.push(`${entry.productCode} has invalid quantity ${quantity} for "${accessoryId}"`);
       }
-      if ('variant' in line) {
+      // Hand-edited JSON can hold fields the type forbids, so check the raw shape.
+      const variant = line.variant as Record<string, unknown> | undefined;
+      if (variant && 'image' in variant) {
         errors.push(
-          `${entry.productCode} "${accessoryId}" is an accessory and cannot have a variant`,
+          `${entry.productCode} "${accessoryId}" is an accessory and cannot have a variant image`,
         );
+      }
+      if (variant && (typeof variant.color !== 'string' || variant.color.trim() === '')) {
+        errors.push(`${entry.productCode} "${accessoryId}" variant has no colour`);
+      }
+      if (
+        variant &&
+        'addOn' in variant &&
+        (typeof variant.addOn !== 'string' || variant.addOn.trim() === '')
+      ) {
+        errors.push(`${entry.productCode} "${accessoryId}" variant has an empty add-on`);
       }
     }
 
