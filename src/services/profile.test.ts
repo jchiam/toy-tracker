@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw/http';
 import { ensureProfile } from './profile';
 import { REST, createTestClient, createTestServer } from '@/test/supabase';
 
@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: null }));
 const client = createTestClient();
 const server = createTestServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
