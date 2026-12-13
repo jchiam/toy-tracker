@@ -2,6 +2,16 @@
 
 A toy collection and custom-build tracker. First tracked line: Baraba Ride (Bandai). Built with the same stack as [game-tracker](../game-tracker) and [tcg-tracker](../tcg-tracker).
 
+## Baraba Ride
+
+The tracker lives under `/baraba-ride/` in three segments:
+
+- **Catalog** — every product (`/catalog`, `/catalog/products/BR-01`) and every part by slot (`/catalog/parts`), with official shots and per-product part variants. The catalog is static JSON in `src/data/br/`.
+- **Inventory** — your purchases (`/inventory/purchases`) and the physical items they hold (`/inventory`). Recording a purchase expands the product's contents into one instance per item; items split into colour / add-on variant rows, and accessories (chargers, colosseums) can be marked in use. Retiring an item flips its status rather than deleting it; an item a build holds can be neither retired nor deleted.
+- **Builds** — named machines (`/builds`, `/builds/<id>`) that are a plan or built. A plan wishes for parts (optionally a specific variant) and is checked against your free parts; marking it built claims inventory instances, and taking it apart releases them.
+
+The whole tracker sits behind Google sign-in; inventory and builds are per-user Supabase data, the catalog is shared.
+
 ## Tech stack
 
 - **Frontend:** React 19, TypeScript (strict), Vite 8, React Router 8
@@ -14,6 +24,8 @@ A toy collection and custom-build tracker. First tracked line: Baraba Ride (Band
 
 ## Getting started
 
+Requires Node.js 26 (see `.nvmrc`).
+
 ```bash
 npm install
 npx playwright install   # one-time, for e2e tests
@@ -21,41 +33,56 @@ cp .env.example .env.local   # fill in Supabase credentials
 npm run dev
 ```
 
+The database schema lives in `supabase/migrations/`. Link the Supabase project once with `npm run db:link`, then apply new migrations with `npm run db:push`.
+
 Dev server runs on http://127.0.0.1:5175 (5173 is reserved for game-tracker, 5174 for tcg-tracker).
 
 ## Scripts
 
-| Script                            | Purpose                                               |
-| --------------------------------- | ----------------------------------------------------- |
-| `npm run dev`                     | Dev server + token watcher                            |
-| `npm run build`                   | Type-check and production build                       |
-| `npm run build:tokens`            | Regenerate `src/styles/tokens.css` from design tokens |
-| `npm run test`                    | Unit tests (Vitest)                                   |
-| `npm run test:e2e`                | End-to-end tests (Playwright)                         |
-| `npm run lint` / `npm run format` | Lint / format                                         |
-| `npm run storybook`               | Component workshop on port 6006                       |
-| `npm run data:br`                 | Regenerate the Baraba Ride product catalog (manual)   |
+| Script                                | Purpose                                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                         | Dev server + token watcher                                                                                 |
+| `npm run build`                       | Type-check and production build                                                                            |
+| `npm run build:tokens`                | Regenerate `src/styles/tokens.css` from design tokens                                                      |
+| `npm run test`                        | Unit tests (Vitest)                                                                                        |
+| `npm run test:e2e`                    | End-to-end tests (Playwright)                                                                              |
+| `npm run lint` / `npm run format`     | Lint / format (`format:check` to check only)                                                               |
+| `npm run storybook`                   | Component workshop on port 6006                                                                            |
+| `npm run verify:csp`                  | Check `vercel.json` `connect-src` allows the `VITE_SUPABASE_URL` origin (skips if unset)                   |
+| `npm run db:link` / `npm run db:push` | Link the Supabase project / apply pending migrations                                                       |
+| `npm run data:br`                     | Regenerate the Baraba Ride product catalog from the official Bandai site (also runs weekly in CI)          |
+| `npm run check:br-releases`           | Fail while a released part-bearing Baraba Ride product has no part mapping; prints draft mapping skeletons |
+
+## CI
+
+GitHub Actions run on pushes and pull requests to `main` (`ci.yml`): OpenSpec validation, format check, lint, CSP check, unit tests, build, `npm audit`, then Playwright in Chromium, Firefox and WebKit. Deploys happen outside CI.
+
+`update-br-data.yml` runs `npm run data:br` every Sunday 00:00 UTC (or on manual dispatch) and opens a `chore(br):` pull request when the catalog changed. It runs the unit tests and `check:br-releases` against the new data; a failure opens the PR as a draft that lists any unmapped products with mapping skeletons to fill in. It needs the `IMAGEKIT_PRIVATE_KEY` repository secret and the repository setting "Allow GitHub Actions to create and approve pull requests".
 
 ## Baraba Ride images
 
 Product shots are served from the ImageKit CDN; no image file is stored in this repository.
 
 - `VITE_IMAGEKIT_URL_ENDPOINT` (in `.env.local` and the deploy environment) tells the app where to load images from. Without it, the catalog shows placeholders.
-- `IMAGEKIT_PRIVATE_KEY` (in `.env.local` only) lets `npm run data:br` upload shots. It must never be prefixed with `VITE_`.
+- `IMAGEKIT_PRIVATE_KEY` (in `.env.local`, and as a repository secret for the weekly workflow) lets `npm run data:br` upload shots. It must never be prefixed with `VITE_`.
 - `npm run data:br` skips shots already on the CDN. `npm run data:br -- --reupload` replaces them.
-- Part variant images are crop boxes into a product's breakdown shot, curated by hand in `src/data/br/product-parts.json`.
+- Part variant images are crop boxes into a product's breakdown shot, curated by hand in `src/data/br/product-parts.json`, with the panel background removed by an ImageKit transform.
 
 ## Structure
 
 ```
 src/
   components/   # Reusable UI components
+  data/br/      # Baraba Ride catalog JSON (products.json generated, the rest hand-curated)
   hooks/        # Custom React hooks
-  lib/          # Clients and domain logic (supabase.ts)
+  lib/          # Supabase and ImageKit clients; Baraba Ride domain logic in lib/br/
   pages/        # Route-level components
   services/     # Data access / API wrappers
   styles/       # design-tokens.json + generated tokens.css
   test/         # Test setup and utilities
+scripts/br/     # Catalog pipeline (npm run data:br) and release check
 tests/          # Playwright e2e specs
 supabase/       # Migrations and local config
+openspec/       # Accepted specs and change proposals
+docs/           # Design system and design review notes
 ```
