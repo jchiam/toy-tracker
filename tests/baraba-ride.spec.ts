@@ -8,11 +8,23 @@ const PRODUCTS: { code: string; style: string | null }[] = JSON.parse(
   readFileSync(new URL('../src/data/br/products.json', import.meta.url), 'utf8'),
 );
 
+// A 1x1 PNG served in place of every image CDN response.
+const STUB_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   // The seeded session is not a real one, so answer inventory reads locally.
   await page.route('**/rest/v1/br_*', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  // A reused dev server has VITE_IMAGEKIT_URL_ENDPOINT set, so pages request the
+  // live image CDN. Never let a spec reach it: part variant crops use the metered
+  // e-bgremove transform, which can take longer than an expect timeout when cold.
+  await page.route('https://ik.imagekit.io/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: STUB_PNG }),
   );
 });
 
@@ -450,9 +462,14 @@ test('catalog loads images only from the app origin and the image CDN', async ({
   const variants = page.getByRole('list', { name: 'Storm Falcon variants' });
   await expect(variants).toBeVisible();
 
-  // With the image CDN configured the variants are real images; they must load.
-  // Without it (CI) they are placeholders and there is nothing to load.
+  // With the image CDN configured the variants are images cut out by the crop
+  // and background-removal transform (answered by the stub in beforeEach); they
+  // must load. Without it (CI) they are placeholders and there is nothing to load.
   for (const image of await variants.locator('img').all()) {
+    await expect(image).toHaveAttribute(
+      'src',
+      /^https:\/\/ik\.imagekit\.io\/[^/]+\/tr:x-\d+,y-\d+,w-\d+,h-\d+,cm-extract:e-bgremove:/,
+    );
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveJSProperty('complete', true);
     expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
