@@ -2,7 +2,16 @@ import productsJson from '@/data/br/products.json';
 import partsJson from '@/data/br/parts.json';
 import productPartsJson from '@/data/br/product-parts.json';
 import accessoriesJson from '@/data/br/accessories.json';
-import type { Accessory, CropBox, Part, PartVariant, Product, ProductParts, Slot } from './types';
+import type {
+  Accessory,
+  AccessoryVariant,
+  CropBox,
+  Part,
+  PartVariant,
+  Product,
+  ProductParts,
+  Slot,
+} from './types';
 import { SLOTS } from './types';
 
 export { hasUnpublishedContents, isPartBearing } from './contents';
@@ -32,6 +41,8 @@ export interface ResolvedPart {
 export interface ResolvedAccessory {
   accessory: Accessory;
   quantity: number;
+  /** How the accessory looks in this product, when recorded. */
+  variant?: AccessoryVariant;
   remarks?: string;
 }
 
@@ -70,9 +81,11 @@ export function resolveProductAccessories(
 ): ResolvedAccessory[] | null {
   const entry = productParts.find((e) => e.productCode === code);
   if (!entry) return null;
-  return (entry.accessories ?? []).flatMap(({ accessoryId, quantity, remarks }) => {
+  return (entry.accessories ?? []).flatMap(({ accessoryId, quantity, variant, remarks }) => {
     const accessory = accessories.find((a) => a.id === accessoryId);
-    return accessory ? [{ accessory, quantity, ...(remarks && { remarks }) }] : [];
+    return accessory
+      ? [{ accessory, quantity, ...(variant && { variant }), ...(remarks && { remarks }) }]
+      : [];
   });
 }
 
@@ -134,8 +147,8 @@ export function resolveItem(
 export interface ProductContentLine {
   item: CatalogItem;
   quantity: number;
-  /** How the part looks in this product, when recorded. Never set for accessories. */
-  variant?: PartVariant;
+  /** How the item looks in this product, when recorded. Accessories carry a colour only. */
+  variant?: PartVariant | AccessoryVariant;
   remarks?: string;
 }
 
@@ -158,11 +171,41 @@ export function resolveProductContents(
       ? [{ item, quantity, ...(variant && { variant }), ...(remarks && { remarks }) }]
       : [];
   });
-  const accessoryLines = (entry.accessories ?? []).flatMap(({ accessoryId, quantity, remarks }) => {
-    const item = resolveItem(accessoryId, [], accessories);
-    return item ? [{ item, quantity, ...(remarks && { remarks }) }] : [];
-  });
+  const accessoryLines = (entry.accessories ?? []).flatMap(
+    ({ accessoryId, quantity, variant, remarks }) => {
+      const item = resolveItem(accessoryId, [], accessories);
+      return item
+        ? [{ item, quantity, ...(variant && { variant }), ...(remarks && { remarks }) }]
+        : [];
+    },
+  );
   return [...partLines, ...accessoryLines];
+}
+
+/** How a variant reads on screen: its colour, then the add-on it ships with, if any. */
+export function variantLabel(variant: PartVariant | AccessoryVariant): string {
+  return 'addOn' in variant && variant.addOn
+    ? `${variant.color} · with ${variant.addOn}`
+    : variant.color;
+}
+
+/**
+ * The variant label a product's mapping records for an item, or null when the
+ * product is unknown, has no line for the item, or the line has no variant.
+ * Each item has at most one line per product (validated).
+ */
+export function itemVariantLabel(
+  itemId: string,
+  productCode: string | null,
+  productParts: ProductParts[] = PRODUCT_PARTS,
+): string | null {
+  if (!productCode) return null;
+  const entry = productParts.find((e) => e.productCode === productCode);
+  if (!entry) return null;
+  const line =
+    entry.parts.find((p) => p.partId === itemId) ??
+    entry.accessories?.find((a) => a.accessoryId === itemId);
+  return line?.variant ? variantLabel(line.variant) : null;
 }
 
 /** Products whose mapping lists an accessory, in catalog order. */

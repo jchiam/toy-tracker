@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import type { ContentsKey, Product } from '@/lib/br/types';
 import { SLOTS } from '@/lib/br/types';
-import { hasUnpublishedContents, variantShot } from '@/lib/br/catalog';
+import { hasUnpublishedContents, variantLabel, variantShot } from '@/lib/br/catalog';
 import type { ResolvedAccessory, ResolvedPart } from '@/lib/br/catalog';
 import {
   CONTENTS_LABELS,
@@ -27,6 +27,8 @@ interface BoxLine {
   key: string;
   label: string;
   count: number;
+  /** An accessory's variant label (colour, then any add-on), shown before its remarks. */
+  color?: string;
   remarks?: string;
 }
 
@@ -44,14 +46,16 @@ function boxLines(
     const printed: BoxLine[] = (Object.entries(product.contents) as [ContentsKey, number][]).map(
       ([key, count]) => ({ key, label: CONTENTS_LABELS[key], count }),
     );
-    // A mapped accessory's remark joins the printed line it accounts for: its
-    // kind (`charger`), or the body label a tool prints for itself.
-    for (const { accessory, remarks } of accessories ?? []) {
-      if (!remarks) continue;
+    // A mapped accessory's colour and remark join the printed line it accounts
+    // for: its kind (`charger`), or the body label a tool prints for itself.
+    for (const { accessory, variant, remarks } of accessories ?? []) {
+      if (!remarks && !variant) continue;
       const line =
         printed.find((l) => l.key === accessory.kind) ??
         (product.type === 'tool' ? printed.find((l) => l.key === 'body') : undefined);
-      if (line) line.remarks = line.remarks ? `${line.remarks} ${remarks}` : remarks;
+      if (!line) continue;
+      if (variant) line.color = variantLabel(variant);
+      if (remarks) line.remarks = line.remarks ? `${line.remarks} ${remarks}` : remarks;
     }
     return printed;
   }
@@ -60,10 +64,11 @@ function boxLines(
     const count = parts.filter((p) => p.part.slot === slot).reduce((n, p) => n + p.quantity, 0);
     return count > 0 ? [{ key: slot, label: SLOT_LABELS[slot], count }] : [];
   });
-  const accessoryLines = (accessories ?? []).map(({ accessory, quantity, remarks }) => ({
+  const accessoryLines = (accessories ?? []).map(({ accessory, quantity, variant, remarks }) => ({
     key: accessory.id,
     label: accessory.nameEn,
     count: quantity,
+    ...(variant && { color: variantLabel(variant) }),
     ...(remarks && { remarks }),
   }));
   return [...slotLines, ...accessoryLines];
@@ -134,9 +139,10 @@ export function ProductDetail({ product, parts, accessories = null }: ProductDet
         </h3>
         {box ? (
           <ul className="br-list">
-            {box.map(({ key, label, count, remarks }) => (
+            {box.map(({ key, label, count, color, remarks }) => (
               <li key={key}>
                 {label} × {count}
+                {color && <span className="br-variant-color"> · {color}</span>}
                 {remarks && <span className="br-remarks"> · {remarks}</span>}
               </li>
             ))}

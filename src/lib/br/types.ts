@@ -101,10 +101,19 @@ export interface Accessory {
   nameJa: string;
 }
 
+/** How an accessory looks in one product. Never pictured by crop. */
+export interface AccessoryVariant {
+  /** Short English colour label, e.g. `Grey`. */
+  color: string;
+  /** A piece shipped attached to the accessory here, e.g. `Joint Lever`. Not tracked on its own. */
+  addOn?: string;
+}
+
 export interface ProductAccessoryQuantity {
   accessoryId: string;
   quantity: number;
-  /** Free-text note about this item in this product, e.g. a colourway. Display only. */
+  variant?: AccessoryVariant;
+  /** Free-text note about this item in this product, e.g. a bonus add-on. Display only. */
   remarks?: string;
 }
 

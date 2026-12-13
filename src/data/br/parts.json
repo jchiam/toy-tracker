@@ -91,7 +91,8 @@
     "id": "tire:b32",
     "slot": "tire",
     "nameEn": "B32",
-    "nameJa": "B32"
+    "nameJa": "B32",
+    "subtitle": "Blade"
   },
   {
     "id": "chassis:alpha",

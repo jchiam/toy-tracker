@@ -86,10 +86,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. The box lists 4 tires: 2 RW32 and 2 LW32, confirmed by the collection owner."
+    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. The box lists 4 tires: 2 RW32 and 2 LW32, confirmed by the collection owner. Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-02",
@@ -162,10 +165,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description."
+    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-03",
@@ -238,10 +244,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description."
+    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-04",
@@ -330,10 +339,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Colour variant of BR-01 with the same parts. The box lists 4 tires: 2 RW32 and 2 LW32, confirmed by the collection owner."
+    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Colour variant of BR-01 with the same parts. The box lists 4 tires: 2 RW32 and 2 LW32, confirmed by the collection owner. Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-05",
@@ -406,10 +418,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Colour variant of BR-02 with the same parts."
+    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Colour variant of BR-02 with the same parts. Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-06",
@@ -482,10 +497,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Colour variant of BR-03 with the same parts."
+    "source": "Fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-08-20), consistent with the official product description. Colour variant of BR-03 with the same parts. Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-07",
@@ -671,10 +689,13 @@
     "accessories": [
       {
         "accessoryId": "colosseum:fold-colosseum",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Black"
+        }
       }
     ],
-    "source": "Official product page lists the arena as its sole content (本体)."
+    "source": "Official product page lists the arena as its sole content (本体). Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-11",
@@ -747,10 +768,13 @@
     "accessories": [
       {
         "accessoryId": "charger:ride-charger",
-        "quantity": 1
+        "quantity": 1,
+        "variant": {
+          "color": "Grey"
+        }
       }
     ],
-    "source": "Official breakdown shot (shot 3) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Bumper English name transliterated from レイザーフィン. The box holds 4 identical B32 tires (no handed split), confirmed by the collection owner (2026-12-13)."
+    "source": "Official breakdown shot (shot 3) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Bumper English name transliterated from レイザーフィン. The box holds 4 identical B32 tires (no handed split), confirmed by the collection owner (2026-12-13). Accessory colour confirmed by the collection owner (2026-12-13)."
   },
   {
     "productCode": "BR-12",
@@ -840,12 +864,17 @@
       {
         "accessoryId": "charger:ride-charger",
         "quantity": 1,
-        "remarks": "Blue. Includes a Joint Lever."
+        "variant": {
+          "color": "Blue",
+          "addOn": "Joint Lever"
+        }
       },
       {
         "accessoryId": "colosseum:fold-colosseum",
         "quantity": 1,
-        "remarks": "White."
+        "variant": {
+          "color": "White"
+        }
       }
     ],
     "source": "Official breakdown shot (shot 4) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Colours, the Joint Lever, and the white Fold Colosseum confirmed by the collection owner (2026-12-13)."

@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ACCESSORIES,
   findAccessorySources,
   hasUnpublishedContents,
+  itemVariantLabel,
   isPartBearing,
   purchasableProducts,
   resolveItem,
@@ -60,7 +62,7 @@ describe('resolveProductContents', () => {
       ['chassis:alpha', 1],
       ['charger:ride-charger', 1],
     ]);
-    expect(lines.at(-1)?.variant).toBeUndefined();
+    expect(lines.at(-1)?.variant).toEqual({ color: 'Grey' });
   });
 
   it('yields exactly one colosseum for BR-10', () => {
@@ -68,6 +70,7 @@ describe('resolveProductContents', () => {
       {
         item: { kind: 'accessory', accessory: expect.objectContaining({ kind: 'colosseum' }) },
         quantity: 1,
+        variant: { color: 'Black' },
       },
     ]);
   });
@@ -94,6 +97,44 @@ describe('resolveProductContents', () => {
 
   it('returns null for an unmapped product', () => {
     expect(resolveProductContents('BR-99')).toBeNull();
+  });
+
+  it('resolves the colour and add-on of an accessory line', () => {
+    const charger = resolveProductContents('BR-12')!.find(
+      (l) => l.item.kind === 'accessory' && l.item.accessory.id === 'charger:ride-charger',
+    );
+    expect(charger?.variant).toEqual({ color: 'Blue', addOn: 'Joint Lever' });
+    expect(charger?.remarks).toBeUndefined();
+  });
+
+  it('tracks no separate item for an accessory add-on', () => {
+    const ids = resolveProductContents('BR-12')!.map((l) =>
+      l.item.kind === 'part' ? l.item.part.id : l.item.accessory.id,
+    );
+    expect(ids.filter((id) => /joint/i.test(id))).toEqual([]);
+    const names = [...PARTS, ...ACCESSORIES].map((item) => item.nameEn);
+    expect(names.filter((name) => /joint/i.test(name))).toEqual([]);
+  });
+});
+
+describe('itemVariantLabel', () => {
+  it('reads an accessory colour and add-on from its source product', () => {
+    expect(itemVariantLabel('charger:ride-charger', 'BR-12')).toBe('Blue · with Joint Lever');
+    expect(itemVariantLabel('charger:ride-charger', 'BR-01')).toBe('Grey');
+  });
+
+  it("reads a part's variant colour from its source product", () => {
+    expect(itemVariantLabel('cowl:storm-falcon', 'BR-01')).toBe('White');
+  });
+
+  it('is null without a source product, a mapping line, or a variant', () => {
+    expect(itemVariantLabel('charger:ride-charger', null)).toBeNull();
+    expect(itemVariantLabel('charger:ride-charger', 'BR-99')).toBeNull();
+    expect(itemVariantLabel('cowl:ghost', 'BR-01')).toBeNull();
+    const plain = [
+      { productCode: 'BR-01', parts: [{ partId: 'cowl:storm-falcon', quantity: 1 }], source: 't' },
+    ];
+    expect(itemVariantLabel('cowl:storm-falcon', 'BR-01', plain)).toBeNull();
   });
 });
 

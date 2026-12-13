@@ -122,7 +122,7 @@ The user SHALL be able to delete an instance outright. The user SHALL be able to
 
 ### Requirement: Items view groups instances by catalogued item
 
-The Inventory segment SHALL show an Items view at `/baraba-ride/inventory` listing every catalogued item the user has at least one instance of, grouped by slot for parts and by accessory kind for accessories, with the item's name, its active count, and its retired count when non-zero. When any active instance of an item is held by a built build, the item SHALL also show how many are in builds and how many are free. Expanding an item SHALL list its instances with source product, purchase date when linked, status, and note, and SHALL offer retire, reactivate, and delete on each.
+The Inventory segment SHALL show an Items view at `/baraba-ride/inventory` listing every catalogued item the user has at least one instance of, grouped by slot for parts and by accessory kind for accessories, with the item's name, its active count, and its retired count when non-zero. When any active instance of an item is held by a built build, the item SHALL also show how many are in builds and how many are free. An instance's variant label SHALL be the colour its source product's mapping line records for that item, followed by `with <add-on>` when the line records an add-on; an instance with no source product, or whose line records no colour, SHALL have no recorded colour. When an item's instances span more than one bucket (each recorded variant label, plus one bucket for no recorded colour), the item SHALL list one row per bucket, recorded labels by name and the no-colour bucket last, each with its own active, in-builds, free, and retired counts, and each expanding to its own instances. When an item's instances share a single bucket, the item SHALL list its instances directly and show that variant label beside its name when recorded. Expanding an item or colour row SHALL list its instances with source product, purchase date when linked, status, and note, and SHALL offer retire, reactivate, and delete on each.
 
 #### Scenario: Grouped with counts
 
@@ -148,6 +148,26 @@ The Inventory segment SHALL show an Items view at `/baraba-ride/inventory` listi
 
 - **WHEN** none of an item's instances is held by a built build
 - **THEN** the item shows its active count with no in-builds or free count
+
+#### Scenario: Chargers split by colour
+
+- **WHEN** the user has Ride Chargers from BR-01 and BR-02 and one from BR-12
+- **THEN** the Ride Charger shows three active, with a "Blue · with Joint Lever" row showing one active and a Grey row showing two active
+
+#### Scenario: Colour counts in builds
+
+- **WHEN** the user has a blue and two white instances of a cowl, one white instance held by a built build
+- **THEN** the White row shows two active, one in builds and one free, and the Blue row shows one active with no in-builds count
+
+#### Scenario: No recorded colour listed last
+
+- **WHEN** the user has a grey charger from BR-01 and a charger added with an unknown source
+- **THEN** the Ride Charger shows a Grey row followed by a row for no recorded colour
+
+#### Scenario: Single colour shown beside the name
+
+- **WHEN** every Ride Charger the user owns is grey
+- **THEN** the Ride Charger lists its instances directly and shows Grey beside its name
 
 ### Requirement: Purchases view lists recorded purchases
 
@@ -190,3 +210,27 @@ Wherever instances are listed, an instance held by a built build SHALL show that
 
 - **WHEN** the user expands a purchase one of whose instances is in a built build
 - **THEN** that instance shows the build's name
+
+### Requirement: Items view shows a part's subtitle
+
+In the Items view, an item whose part records a subtitle SHALL show that subtitle as a sub-label after the item's name, alongside the Japanese name sub-label. The Japanese name SHALL come first when both are shown. An item whose part records no subtitle, and any accessory, SHALL show no subtitle.
+
+#### Scenario: Tire shows its subtitle
+
+- **WHEN** the user owns an RW32 tire, whose subtitle is "Right Wing" and whose Japanese name equals its name
+- **THEN** the RW32 item shows "Right Wing" as its sub-label and no Japanese name
+
+#### Scenario: Part without a subtitle
+
+- **WHEN** the user owns a Storm Falcon cowl, which records no subtitle
+- **THEN** the item shows its Japanese name sub-label and no subtitle
+
+#### Scenario: B32 shows its provisional subtitle
+
+- **WHEN** the user owns a B32 tire, whose subtitle is "Blade"
+- **THEN** the B32 item shows "Blade" as its sub-label and no Japanese name
+
+#### Scenario: Accessory unchanged
+
+- **WHEN** the user owns a Ride Charger
+- **THEN** the item shows its Japanese name sub-label and no subtitle

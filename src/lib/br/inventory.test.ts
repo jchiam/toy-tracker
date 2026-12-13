@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countByStatus, groupInstancesByItem, sortPurchases } from './inventory';
+import { countByStatus, groupByVariant, groupInstancesByItem, sortPurchases } from './inventory';
 import type { Instance, InstanceStatus, Purchase } from './inventory-types';
 
 let seq = 0;
@@ -71,6 +71,46 @@ describe('groupInstancesByItem', () => {
 
   it('is empty for no instances', () => {
     expect(groupInstancesByItem([])).toEqual([]);
+  });
+
+  it('splits an item by the colour its source product records, no colour last', () => {
+    const from = (code: string | null) => ({
+      ...instance('charger:ride-charger'),
+      variantProductCode: code,
+    });
+    const [chargers] = groupInstancesByItem([
+      from(null),
+      from('BR-12'),
+      from('BR-01'),
+      from('BR-02'),
+    ]);
+    const [group] = chargers.groups;
+    expect(group.counts).toEqual({ active: 4, retired: 0 });
+    expect(group.variants.map((v) => [v.label, v.counts.active])).toEqual([
+      ['Blue · with Joint Lever', 1],
+      ['Grey', 2],
+      [null, 1],
+    ]);
+  });
+
+  it('keeps a single colour bucket when every instance shares it', () => {
+    const [cowls] = groupInstancesByItem([instance('cowl:storm-falcon')]);
+    expect(cowls.groups[0].variants).toEqual([
+      { label: null, instances: cowls.groups[0].instances, counts: { active: 1, retired: 0 } },
+    ]);
+  });
+});
+
+describe('groupByVariant', () => {
+  it('counts each variant label separately and keeps instance order', () => {
+    const a = instance('tire:rw32');
+    const b = instance('tire:rw32', 'retired');
+    const c = instance('tire:rw32');
+    const colors = { [a.id]: 'Red', [b.id]: 'Red', [c.id]: 'Black' };
+    expect(groupByVariant([a, b, c], (i) => colors[i.id])).toEqual([
+      { label: 'Black', instances: [c], counts: { active: 1, retired: 0 } },
+      { label: 'Red', instances: [a, b], counts: { active: 1, retired: 1 } },
+    ]);
   });
 });
 

@@ -1,10 +1,21 @@
-import { resolveItem, type CatalogItem } from './catalog';
+import { itemVariantLabel, resolveItem, type CatalogItem } from './catalog';
 import { ACCESSORY_KINDS, SLOTS, type AccessoryKind, type Slot } from './types';
 import type { Instance, Purchase } from './inventory-types';
 
 export interface StatusCounts {
   active: number;
   retired: number;
+}
+
+/** Instances of one item that share a variant label, with counts by status. */
+export interface VariantGroup {
+  /**
+   * The variant label the source product's mapping records, such as
+   * `Blue · with Joint Lever`, or null when none is recorded.
+   */
+  label: string | null;
+  instances: Instance[];
+  counts: StatusCounts;
 }
 
 /** Every instance of one catalogued item, with counts by status. */
@@ -14,6 +25,8 @@ export interface ItemGroup {
   item: CatalogItem | null;
   instances: Instance[];
   counts: StatusCounts;
+  /** Instances split by variant label: recorded labels by name, then none. Never empty. */
+  variants: VariantGroup[];
 }
 
 /** Items of one slot or accessory kind, in catalog order. */
@@ -40,14 +53,40 @@ function displayName(group: ItemGroup): string {
 }
 
 /**
+ * Splits one item's instances by the variant label their source product
+ * records: recorded labels by name, then the instances with none. Instances
+ * keep their given order within a label.
+ */
+export function groupByVariant(
+  instances: Instance[],
+  labelOf: (instance: Instance) => string | null,
+): VariantGroup[] {
+  const byLabel = new Map<string | null, Instance[]>();
+  for (const instance of instances) {
+    const label = labelOf(instance);
+    const list = byLabel.get(label);
+    if (list) list.push(instance);
+    else byLabel.set(label, [instance]);
+  }
+  return [...byLabel]
+    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)))
+    .map(([label, list]) => ({ label, instances: list, counts: countByStatus(list) }));
+}
+
+const defaultLabelOf = (instance: Instance) =>
+  itemVariantLabel(instance.itemId, instance.variantProductCode);
+
+/**
  * Groups instances by item id, then arranges the groups into sections: the
  * four part slots, then accessory kinds, then anything the catalog no longer
  * resolves. Sections with no instances are omitted. Within a section, items
- * are ordered by name; within an item, instances keep their given order.
+ * are ordered by name; within an item, instances keep their given order and
+ * are also split by variant label.
  */
 export function groupInstancesByItem(
   instances: Instance[],
   resolve: (itemId: string) => CatalogItem | null = resolveItem,
+  labelOf: (instance: Instance) => string | null = defaultLabelOf,
 ): ItemSection[] {
   const byItem = new Map<string, Instance[]>();
   for (const instance of instances) {
@@ -61,6 +100,7 @@ export function groupInstancesByItem(
     item: resolve(itemId),
     instances: list,
     counts: countByStatus(list),
+    variants: groupByVariant(list, labelOf),
   }));
 
   const keys: ItemSection['key'][] = [...SLOTS, ...ACCESSORY_KINDS, 'unknown'];
