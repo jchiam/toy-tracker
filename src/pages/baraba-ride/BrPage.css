@@ -399,6 +399,24 @@
   cursor: not-allowed;
 }
 
+/* Instance rows are leaves: their actions stay quiet until hovered or focused. */
+.br-instance .br-instance-actions button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.br-instance .br-instance-actions button:hover,
+.br-instance .br-instance-actions button:focus-visible {
+  border-color: var(--color-ui-border);
+  background: var(--color-bg-surface-hover);
+}
+
+.br-instance .br-instance-actions button.br-danger:hover,
+.br-instance .br-instance-actions button.br-danger:focus-visible {
+  border-color: var(--color-ui-danger);
+  background: var(--color-ui-danger-bg);
+}
+
 button.br-danger {
   color: var(--color-ui-danger);
 }
@@ -427,44 +445,140 @@ button.br-danger:hover {
   gap: var(--spacing-sm);
 }
 
-.br-item-group {
+/*
+ * Nested inventory lists (items > colour rows > instances, purchases > instances)
+ * share one geometry. A card pads its header by --br-pad and reserves a chevron
+ * gutter of --br-gutter; the nested levels sit in an inset panel, --br-inset in
+ * from the card edge. Each level starts its text where its parent's label starts,
+ * and an instance list's rail runs under its parent's chevron. --br-label-x is the
+ * panel-relative x of the card header's label.
+ */
+.br-item-group,
+.br-purchase {
+  --br-pad: var(--spacing-md);
+  --br-gutter: var(--spacing-md);
+  --br-inset: var(--spacing-sm);
+  --br-label-x: calc(var(--br-pad) + var(--br-gutter) - var(--br-inset));
+  /* Chevron centre within its gutter, left of middle so it clears the label. */
+  --br-chevron-c: calc(var(--br-gutter) / 2 - 3px);
+
   border: 1px solid var(--color-ui-border);
   border-radius: var(--border-radius-md);
   background: var(--color-bg-surface);
 }
 
-.br-item-group > summary {
+.br-item-group > summary,
+.br-purchase > summary,
+.br-variant-group > summary {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--spacing-sm) var(--spacing-md);
-  padding: var(--spacing-3) var(--spacing-md);
+  list-style: none;
   cursor: pointer;
+}
+
+.br-item-group > summary::-webkit-details-marker,
+.br-purchase > summary::-webkit-details-marker,
+.br-variant-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The chevron is drawn, so it has no text for a screen reader; details announces open state. */
+.br-item-group > summary::before,
+.br-purchase > summary::before,
+.br-variant-group > summary::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--br-summary-pad-top) + 0.75em);
+  left: calc(var(--br-chevron-x) + var(--br-chevron-c) - 4px);
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--color-text-secondary);
+  border-bottom: 2px solid var(--color-text-secondary);
+  transform: translateY(-50%) rotate(-45deg);
+  transition: transform var(--transition-fast);
+}
+
+.br-item-group[open] > summary::before,
+.br-purchase[open] > summary::before,
+.br-variant-group[open] > summary::before {
+  transform: translateY(-75%) rotate(45deg);
+}
+
+.br-item-group > summary,
+.br-purchase > summary {
+  --br-summary-pad-top: var(--spacing-3);
+  --br-chevron-x: var(--br-pad);
+
+  padding: var(--br-summary-pad-top) var(--br-pad) var(--br-summary-pad-top)
+    calc(var(--br-pad) + var(--br-gutter));
 }
 
 .br-item-name {
   font-weight: var(--typography-font-weight-semibold);
 }
 
-.br-variant-groups {
-  padding: 0 var(--spacing-md) var(--spacing-3);
+/* Tier 2: the inset panel holding colour rows, or a header's instances directly. */
+.br-variant-groups,
+.br-item-group > .br-instance-list,
+.br-purchase-body {
+  margin: 0 var(--br-inset) var(--br-inset);
+  padding-block: var(--spacing-2);
+  border-radius: var(--border-radius-md);
+  background: var(--color-bg-elevated);
 }
 
-.br-variant-group {
+.br-variant-groups > li + li .br-variant-group {
   border-top: 1px solid var(--color-ui-border);
 }
 
 .br-variant-group > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--spacing-sm) var(--spacing-md);
-  padding: var(--spacing-2) 0;
-  cursor: pointer;
+  --br-summary-pad-top: var(--spacing-2);
+  --br-chevron-x: var(--br-label-x);
+
+  padding: var(--br-summary-pad-top) calc(var(--br-pad) - var(--br-inset)) var(--br-summary-pad-top)
+    calc(var(--br-label-x) + var(--br-gutter));
+  font-size: var(--typography-font-size-sm);
+}
+
+.br-variant-group .br-count-active {
+  color: var(--color-text-secondary);
+}
+
+/* Tier 3: instances hang off a rail under their parent's chevron. */
+.br-item-group > .br-instance-list,
+.br-purchase-body .br-instance-list {
+  --br-rail-x: calc(var(--br-label-x) - var(--br-gutter) + var(--br-chevron-c));
 }
 
 .br-variant-group .br-instance-list {
+  --br-rail-x: calc(var(--br-label-x) + var(--br-chevron-c));
+}
+
+.br-item-group > .br-instance-list,
+.br-purchase-body .br-instance-list,
+.br-variant-group .br-instance-list {
+  gap: 0;
   padding-inline: 0;
+}
+
+.br-item-group > .br-instance-list > .br-instance,
+.br-purchase-body .br-instance,
+.br-variant-group .br-instance {
+  margin-left: var(--br-rail-x);
+  margin-right: calc(var(--br-pad) - var(--br-inset));
+  /* Text starts one gutter past the parent chevron's gutter, less the rail's offset and width. */
+  padding: var(--spacing-3) 0 var(--spacing-3) calc(var(--br-gutter) - var(--br-chevron-c) - 1px);
+  border-top: 0;
+  border-left: 1px solid var(--color-ui-border);
+}
+
+.br-item-group > .br-instance-list > .br-instance + .br-instance,
+.br-purchase-body .br-instance + .br-instance,
+.br-variant-group .br-instance + .br-instance {
+  border-top: 1px solid var(--color-ui-border);
 }
 
 .br-item-counts {
@@ -498,6 +612,16 @@ button.br-danger:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-sm) var(--spacing-md);
+}
+
+.br-instance-source {
+  font-size: var(--typography-font-size-sm);
+}
+
+/* The panel behind instance rows is elevated, so their confirm step sits on the surface colour. */
+.br-instance .br-instance-confirm {
+  border: 1px solid var(--color-ui-border);
+  background: var(--color-bg-surface);
 }
 
 .br-instance-retired .br-instance-source {
@@ -610,21 +734,7 @@ button.br-danger:hover {
 }
 
 /* Purchases */
-.br-purchase {
-  border: 1px solid var(--color-ui-border);
-  border-radius: var(--border-radius-md);
-  background: var(--color-bg-surface);
-}
-
-.br-purchase > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--spacing-sm) var(--spacing-md);
-  padding: var(--spacing-3) var(--spacing-md);
-  cursor: pointer;
-}
-
+/* Card, summary and panel geometry are shared with the Items view (see .br-item-group). */
 .br-purchase-date,
 .br-purchase-count {
   font-size: var(--typography-font-size-sm);
@@ -636,7 +746,12 @@ button.br-danger:hover {
 }
 
 .br-purchase-body {
-  padding: 0 var(--spacing-md) var(--spacing-3);
+  padding-block: var(--spacing-3);
+}
+
+.br-purchase-body > :not(.br-instance-list) {
+  margin-inline: 0;
+  padding-inline: var(--br-label-x) calc(var(--br-pad) - var(--br-inset));
 }
 
 .br-purchase-note {
@@ -727,6 +842,18 @@ button.br-danger:hover {
 }
 
 @media (max-width: 640px) {
+  /* The inset panel spans its card, so nesting costs no extra width; indent and rail stay. */
+  .br-item-group,
+  .br-purchase {
+    --br-inset: 0px;
+  }
+
+  .br-variant-groups,
+  .br-item-group > .br-instance-list,
+  .br-purchase-body {
+    border-radius: 0 0 var(--border-radius-md) var(--border-radius-md);
+  }
+
   .br-build-layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:

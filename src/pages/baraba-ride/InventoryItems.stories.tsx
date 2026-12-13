@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent, within } from 'storybook/test';
 import { InventoryItems } from './InventoryItems';
 import { makeInstance, makeInventory, makePurchase } from '@/test/br-inventory';
 import './BrPage.css';
@@ -61,5 +62,21 @@ export const LoadFailed: Story = {
 
 export const PhoneWidth: Story = {
   ...Populated,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
+
+/** The Ride Charger split by colour with Grey open (three levels), and Storm Falcon open (two). */
+export const Expanded: Story = {
+  ...Populated,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText('Ride Charger'));
+    await userEvent.click(canvas.getByText('Grey'));
+    await userEvent.click(canvas.getByText('Storm Falcon'));
+  },
+};
+
+export const ExpandedPhoneWidth: Story = {
+  ...Expanded,
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };
