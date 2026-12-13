@@ -34,7 +34,7 @@ GitHub Actions (`.github/workflows/`): `ci.yml` runs openspec validate (and fail
 
 ## OpenSpec
 
-Spec-driven development via [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec/` dir, `spec-driven` schema). Change proposals live in `openspec/changes/`, accepted specs in `openspec/specs/`. Start a change with `/opsx:propose "idea"`; archive completed changes with `npx openspec archive`. `npx openspec validate --all` runs in pre-commit. The `.claude/commands` and `.claude/skills` files it generates are git-ignored — regenerate on a fresh clone with `npx openspec init --tools claude`.
+Spec-driven development via [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec/` dir, `spec-driven` schema). Change proposals live in `openspec/changes/`, accepted specs in `openspec/specs/`. Start a change with the `/openspec-propose "idea"` skill; archive completed changes with `/openspec-archive-change` (or `npx openspec archive`). `npx openspec validate --all` runs in pre-commit. OpenSpec 2 installs skills only (no slash commands), into `.agents/skills/` and `.claude/skills/`; both are git-ignored — regenerate on a fresh clone with `npx openspec init --scope project --tools claude`, and refresh after an OpenSpec upgrade with `npx openspec update`.
 
 ## Architecture
 
@@ -54,3 +54,4 @@ Spec-driven development via [OpenSpec](https://github.com/Fission-AI/OpenSpec) (
 - TypeScript strict mode with `erasableSyntaxOnly`, `noUnusedLocals`, `verbatimModuleSyntax` — imports of types must use `import type`.
 - Prettier enforced through ESLint (`prettier/prettier: error`); `no-console` warns except `warn`/`error`.
 - Tests import Vitest APIs explicitly (`import { describe, it, expect } from 'vitest'`) even though `globals: true` is set, so `tsc -b` passes without vitest types in tsconfig.
+- `overrides` in `package.json` patch advisories in transitive dependencies that have no fixed release in range; drop each once its parent moves: `css-what` ^8.1 (cheerio → cheerio-select still wants ^6; `scripts/br` tests cover the selectors), `tar` ^8 (openspec → `skills` pins ^7), `glob` ^14 and `minimatch` ^11.0.10 (Storybook's docgen plugin and others).
