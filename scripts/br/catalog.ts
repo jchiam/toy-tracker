@@ -36,6 +36,8 @@ export interface ItemJa {
   contents: Product['contents'];
   /** Source URLs of the official shots, in page order. Not persisted. */
   shotUrls: string[];
+  /** Pixel side length of the shots, from their host. */
+  shotSize: number;
   manualUrl?: string;
 }
 
@@ -74,6 +76,12 @@ const MANUAL_URL = /^https:\/\/toy\.bandai\.co\.jp\/manuals\/pdf\.php\?id=\d+$/;
  * Bandai may rotate), the second wave from Bandai's Akamai CDN.
  */
 const SHOT_URL = /^https:\/\/(assets-toy\.bandai\.co\.jp|bandai-a\.akamaihd\.net)\/\S+\.jpg$/;
+
+/** Side length in pixels of the square shots each host serves, as measured on the source files. */
+const SHOT_SIZE_BY_HOST: Record<string, number> = {
+  'assets-toy.bandai.co.jp': 1500,
+  'bandai-a.akamaihd.net': 1200,
+};
 
 /** Contents labels in output order. */
 const CONTENTS_JA: [string, ContentsKey][] = [
@@ -180,6 +188,7 @@ export function parseItemJa(html: string, code: string): ItemJa {
   const releaseDate = `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`;
 
   const manualUrl = parseManualUrl($, code);
+  const shotUrls = parseShotUrls($, code);
   return {
     code,
     type,
@@ -187,7 +196,8 @@ export function parseItemJa(html: string, code: string): ItemJa {
     price,
     releaseDate,
     contents: parseContents($, code),
-    shotUrls: parseShotUrls($, code),
+    shotUrls,
+    shotSize: shotSize(shotUrls, code),
     ...(manualUrl && { manualUrl }),
   };
 }
@@ -205,6 +215,15 @@ function parseShotUrls($: cheerio.CheerioAPI, code: string): string[] {
     throw new CatalogParseError(code, 'images', `unexpected shot "${bad}"`);
   }
   return urls;
+}
+
+/** The size every shot shares. Shots from both hosts in one product would leave crops ambiguous. */
+function shotSize(urls: string[], code: string): number {
+  const sizes = new Set(urls.map((url) => SHOT_SIZE_BY_HOST[new URL(url).host]));
+  if (sizes.size !== 1) {
+    throw new CatalogParseError(code, 'images', 'shots come from more than one host');
+  }
+  return [...sizes][0];
 }
 
 /** Reads the manual download button. Items without one have no manual. */
@@ -288,6 +307,7 @@ export function buildProduct(entry: LineupEntry, ja: ItemJa, en: ItemEn): Produc
     releaseDate: ja.releaseDate,
     contents: ja.contents,
     images: ja.shotUrls.map((_, i) => productImagePath(entry.code, i + 1)),
+    shotSize: ja.shotSize,
     sourceId: entry.sourceId,
     sourceUrl: itemUrl(entry.sourceId),
     ...(ja.manualUrl && { manualUrl: ja.manualUrl }),

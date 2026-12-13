@@ -63,7 +63,7 @@ describe('PartCatalog', () => {
       within(bumpers)
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Dual Blade', 'Wide Shield', 'Mega Launcher']);
+    ).toEqual(['Dual Blade', 'Wide Shield', 'Mega Launcher', 'Razor Fin', 'Fiddler Edge']);
     expect(screen.queryByRole('heading', { name: 'Storm Falcon' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'H36' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Alpha' })).toBeNull();
@@ -148,6 +148,7 @@ describe('PartCatalog', () => {
       'WhiteBR-01',
       'RedBR-04',
       'BlackBR-07',
+      'BlueBR-12',
     ]);
     expect(variants.getByRole('img', { name: 'Storm Falcon, Red' }).getAttribute('src')).toMatch(
       /cm-extract:e-bgremove:w-256,c-at_max,bg-FFFFFF\/baraba_ride\/products\/BR_04\/3\.jpg$/,

@@ -24,8 +24,13 @@ describe('RecordPurchaseDialog', () => {
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(options[0]).toBe('BR-01 Storm Falcon');
-    expect(options.at(-1)).toBe('BR-10 Fold Colosseum');
-    expect(options).toHaveLength(10);
+    expect(options).toContain('BR-10 Fold Colosseum');
+    expect(options.slice(-3)).toEqual([
+      'BR-11 Abyss Shark',
+      'BR-12 DX Starter Set',
+      'BR-13 Iron Crust',
+    ]);
+    expect(options).toHaveLength(13);
   });
 
   it('does not offer a product with no mapping', () => {

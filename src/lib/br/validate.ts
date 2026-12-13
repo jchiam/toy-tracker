@@ -1,7 +1,6 @@
 import type { Accessory, CropBox, Part, Product, ProductParts, Slot } from './types';
-
-/** Side length in pixels of every official product shot. */
-export const SHOT_SIZE = 1500;
+// The extension lets the data pipeline, which runs this file on plain Node, resolve it.
+import { hasUnpublishedContents, isPartBearing } from './contents.ts';
 
 const PART_SLOTS: Slot[] = ['cowl', 'bumper', 'tire', 'chassis'];
 
@@ -10,17 +9,19 @@ export interface CatalogValidation {
   errors: string[];
   /** Codes of part-bearing products that have no part mapping yet. */
   unmapped: string[];
+  /** Codes of part-bearing products whose page prints no part slot (only a body label). */
+  unpublished: string[];
   /** Mapping entries with no variant image, as `<product code> <part id>`. */
   missingImages: string[];
 }
 
-function isValidCrop({ x, y, w, h }: CropBox): boolean {
+function isValidCrop({ x, y, w, h }: CropBox, size: number): boolean {
   return (
     [x, y, w, h].every((n) => Number.isInteger(n) && n >= 0) &&
     w > 0 &&
     h > 0 &&
-    x + w <= SHOT_SIZE &&
-    y + h <= SHOT_SIZE
+    x + w <= size &&
+    y + h <= size
   );
 }
 
@@ -77,6 +78,13 @@ export function validateCatalog(
     mapped.add(entry.productCode);
 
     const perSlot = new Map<Slot, number>();
+    for (const line of [...entry.parts, ...(entry.accessories ?? [])]) {
+      if (line.remarks !== undefined && line.remarks.trim() === '') {
+        const item = 'partId' in line ? line.partId : line.accessoryId;
+        errors.push(`${entry.productCode} "${item}" has empty remarks`);
+      }
+    }
+
     for (const { partId, quantity, variant } of entry.parts) {
       const part = partsById.get(partId);
       if (!part) {
@@ -97,9 +105,9 @@ export function validateCatalog(
         errors.push(
           `${entry.productCode} "${partId}" variant uses shot ${image.shot} but the product has ${shots}`,
         );
-      } else if (!isValidCrop(image.crop)) {
+      } else if (!isValidCrop(image.crop, product.shotSize)) {
         errors.push(
-          `${entry.productCode} "${partId}" variant crop is not inside the ${SHOT_SIZE}px shot`,
+          `${entry.productCode} "${partId}" variant crop is not inside the ${product.shotSize}px shot`,
         );
       }
     }
@@ -120,6 +128,15 @@ export function validateCatalog(
       }
     }
 
+    // Unpublished contents print no slot counts to check: the mapping is the record.
+    if (hasUnpublishedContents(product)) {
+      if (entry.parts.length === 0) {
+        errors.push(
+          `${entry.productCode} has unpublished contents, so its mapping must list its parts`,
+        );
+      }
+      continue;
+    }
     for (const slot of PART_SLOTS) {
       const expected = product.contents[slot] ?? 0;
       const actual = perSlot.get(slot) ?? 0;
@@ -132,8 +149,9 @@ export function validateCatalog(
   }
 
   const unmapped = products
-    .filter((p) => PART_SLOTS.some((slot) => (p.contents[slot] ?? 0) > 0) && !mapped.has(p.code))
+    .filter((p) => isPartBearing(p) && !mapped.has(p.code))
     .map((p) => p.code);
+  const unpublished = products.filter(hasUnpublishedContents).map((p) => p.code);
 
-  return { errors, unmapped, missingImages };
+  return { errors, unmapped, unpublished, missingImages };
 }

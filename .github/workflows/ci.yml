@@ -64,6 +64,13 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      # Only on the weekly catalog update's PR: it is complete once every
+      # released product is mapped. Never on main, where the result would
+      # change with the date alone.
+      - name: Check released Baraba Ride products are mapped
+        if: startsWith(github.head_ref, 'chore/update-br-data-')
+        run: npm run check:br-releases
+
       - name: Verify production build
         run: npm run build
 

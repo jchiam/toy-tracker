@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { ProductDetail } from './ProductDetail';
-import { PRODUCTS, resolveProductParts } from '@/lib/br/catalog';
+import { PRODUCTS, resolveProductAccessories, resolveProductParts } from '@/lib/br/catalog';
 import './BrPage.css';
 
 const product = (code: string) => PRODUCTS.find((p) => p.code === code)!;
@@ -42,4 +42,18 @@ export const Unmapped: Story = {
 
 export const NoManual: Story = {
   args: { product: { ...product('BR-01'), manualUrl: undefined }, parts: null },
+};
+
+/** A starter set whose page prints only a body label and which has no mapping yet. */
+export const ContentsNotPublished: Story = {
+  args: { product: product('BR-11'), parts: null },
+};
+
+/** A DX set with unpublished printed contents: the box is read from its mapping, with remarks. */
+export const DxSetFromMapping: Story = {
+  args: {
+    product: product('BR-12'),
+    parts: resolveProductParts('BR-12'),
+    accessories: resolveProductAccessories('BR-12'),
+  },
 };

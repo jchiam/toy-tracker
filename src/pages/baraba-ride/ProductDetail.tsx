@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import type { ContentsKey, Product } from '@/lib/br/types';
-import { variantShot } from '@/lib/br/catalog';
-import type { ResolvedPart } from '@/lib/br/catalog';
+import { SLOTS } from '@/lib/br/types';
+import { hasUnpublishedContents, variantShot } from '@/lib/br/catalog';
+import type { ResolvedAccessory, ResolvedPart } from '@/lib/br/catalog';
 import {
   CONTENTS_LABELS,
   SLOT_LABELS,
@@ -18,10 +19,58 @@ interface ProductDetailProps {
   product: Product;
   /** Named parts in the box, or null when the mapping has not been confirmed. */
   parts: ResolvedPart[] | null;
+  /** Mapped accessories in the box, or null when the mapping has not been confirmed. */
+  accessories?: ResolvedAccessory[] | null;
 }
 
-export function ProductDetail({ product, parts }: ProductDetailProps) {
-  const contents = Object.entries(product.contents) as [ContentsKey, number][];
+interface BoxLine {
+  key: string;
+  label: string;
+  count: number;
+  remarks?: string;
+}
+
+/**
+ * What the "In the box" list shows. Printed contents, except for a part-bearing
+ * product whose page prints only a body label: its mapping says what is in the
+ * box, and without one the contents are unknown (null).
+ */
+function boxLines(
+  product: Product,
+  parts: ResolvedPart[] | null,
+  accessories: ResolvedAccessory[] | null,
+): BoxLine[] | null {
+  if (!hasUnpublishedContents(product)) {
+    const printed: BoxLine[] = (Object.entries(product.contents) as [ContentsKey, number][]).map(
+      ([key, count]) => ({ key, label: CONTENTS_LABELS[key], count }),
+    );
+    // A mapped accessory's remark joins the printed line it accounts for: its
+    // kind (`charger`), or the body label a tool prints for itself.
+    for (const { accessory, remarks } of accessories ?? []) {
+      if (!remarks) continue;
+      const line =
+        printed.find((l) => l.key === accessory.kind) ??
+        (product.type === 'tool' ? printed.find((l) => l.key === 'body') : undefined);
+      if (line) line.remarks = line.remarks ? `${line.remarks} ${remarks}` : remarks;
+    }
+    return printed;
+  }
+  if (!parts) return null;
+  const slotLines = SLOTS.flatMap((slot) => {
+    const count = parts.filter((p) => p.part.slot === slot).reduce((n, p) => n + p.quantity, 0);
+    return count > 0 ? [{ key: slot, label: SLOT_LABELS[slot], count }] : [];
+  });
+  const accessoryLines = (accessories ?? []).map(({ accessory, quantity, remarks }) => ({
+    key: accessory.id,
+    label: accessory.nameEn,
+    count: quantity,
+    ...(remarks && { remarks }),
+  }));
+  return [...slotLines, ...accessoryLines];
+}
+
+export function ProductDetail({ product, parts, accessories = null }: ProductDetailProps) {
+  const box = boxLines(product, parts, accessories);
 
   return (
     <article className="br-detail" aria-labelledby="br-detail-title">
@@ -83,13 +132,18 @@ export function ProductDetail({ product, parts }: ProductDetailProps) {
         <h3 id="br-contents-title" className="br-section-title">
           In the box
         </h3>
-        <ul className="br-list">
-          {contents.map(([key, count]) => (
-            <li key={key}>
-              {CONTENTS_LABELS[key]} × {count}
-            </li>
-          ))}
-        </ul>
+        {box ? (
+          <ul className="br-list">
+            {box.map(({ key, label, count, remarks }) => (
+              <li key={key}>
+                {label} × {count}
+                {remarks && <span className="br-remarks"> · {remarks}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="br-empty">Contents not yet published.</p>
+        )}
       </section>
 
       {parts && parts.length > 0 && (
@@ -98,7 +152,7 @@ export function ProductDetail({ product, parts }: ProductDetailProps) {
             Named parts
           </h3>
           <ul className="br-list">
-            {parts.map(({ part, quantity, variant }) => {
+            {parts.map(({ part, quantity, variant, remarks }) => {
               const shot = variantShot(product, variant);
               return (
                 <li key={part.id} className={variant ? 'br-named-part' : undefined}>
@@ -113,6 +167,7 @@ export function ProductDetail({ product, parts }: ProductDetailProps) {
                     <span className="br-slot">{SLOT_LABELS[part.slot]}</span> {part.nameEn} ×{' '}
                     {quantity}
                     {variant && <span className="br-variant-color"> · {variant.color}</span>}
+                    {remarks && <span className="br-remarks"> · {remarks}</span>}
                   </span>
                 </li>
               );

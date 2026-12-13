@@ -18,6 +18,18 @@
     "nameJa": "フューリーリザード"
   },
   {
+    "id": "cowl:abyss-shark",
+    "slot": "cowl",
+    "nameEn": "Abyss Shark",
+    "nameJa": "アビスシャーク"
+  },
+  {
+    "id": "cowl:iron-crust",
+    "slot": "cowl",
+    "nameEn": "Iron Crust",
+    "nameJa": "アイアンクラスト"
+  },
+  {
     "id": "bumper:dual-blade",
     "slot": "bumper",
     "nameEn": "Dual Blade",
@@ -34,6 +46,18 @@
     "slot": "bumper",
     "nameEn": "Mega Launcher",
     "nameJa": "メガランチャー"
+  },
+  {
+    "id": "bumper:razor-fin",
+    "slot": "bumper",
+    "nameEn": "Razor Fin",
+    "nameJa": "レイザーフィン"
+  },
+  {
+    "id": "bumper:fiddler-edge",
+    "slot": "bumper",
+    "nameEn": "Fiddler Edge",
+    "nameJa": "フィドラーエッジ"
   },
   {
     "id": "tire:rw32",
@@ -62,6 +86,12 @@
     "nameEn": "C36",
     "nameJa": "C36",
     "subtitle": "Claw"
+  },
+  {
+    "id": "tire:b32",
+    "slot": "tire",
+    "nameEn": "B32",
+    "nameJa": "B32"
   },
   {
     "id": "chassis:alpha",

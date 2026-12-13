@@ -334,7 +334,8 @@
   text-align: center;
 }
 
-.br-variant-color {
+.br-variant-color,
+.br-remarks {
   font-size: var(--typography-font-size-xs);
   color: var(--color-text-secondary);
 }

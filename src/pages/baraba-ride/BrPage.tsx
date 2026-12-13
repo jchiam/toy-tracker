@@ -14,6 +14,7 @@ import {
   PARTS,
   PRODUCTS,
   PRODUCT_PARTS,
+  resolveProductAccessories,
   resolveProductParts,
   slotsWithParts,
 } from '@/lib/br/catalog';
@@ -40,7 +41,13 @@ function ProductRoute() {
   const product = PRODUCTS.find((p) => p.code === code);
 
   if (product) {
-    return <ProductDetail product={product} parts={resolveProductParts(product.code)} />;
+    return (
+      <ProductDetail
+        product={product}
+        parts={resolveProductParts(product.code)}
+        accessories={resolveProductAccessories(product.code)}
+      />
+    );
   }
   return (
     <>

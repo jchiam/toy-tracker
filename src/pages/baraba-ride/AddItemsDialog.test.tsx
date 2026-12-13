@@ -31,14 +31,21 @@ describe('AddItemsDialog', () => {
       within(source)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Unknown', 'BR-01 Storm Falcon', 'BR-04 Storm Falcon', 'BR-07 Falcon Kit']);
+    ).toEqual([
+      'Unknown',
+      'BR-01 Storm Falcon',
+      'BR-04 Storm Falcon',
+      'BR-07 Falcon Kit',
+      'BR-12 DX Starter Set',
+    ]);
 
     await userEvent.selectOptions(source, 'BR-04');
     expect(source).toHaveValue('BR-04');
 
     await userEvent.selectOptions(item, 'charger:ride-charger');
     expect(source).toHaveValue('');
-    expect(within(source).getAllByRole('option')).toHaveLength(7);
+    // Unknown plus BR-01 to BR-06, BR-11 and BR-12.
+    expect(within(source).getAllByRole('option')).toHaveLength(9);
   });
 
   it('submits the quantity and chosen source', async () => {

@@ -38,6 +38,8 @@ export interface Product {
    * CDN, not in the repository; resolve them through `src/lib/imagekit.ts`.
    */
   images: string[];
+  /** Pixel side length of every official shot (they are square); crop boxes are in these pixels. */
+  shotSize: number;
   /** Bandai item path segment, e.g. `01_21000`. Not ordered by product code. */
   sourceId: string;
   sourceUrl: string;
@@ -83,6 +85,8 @@ export interface ProductPartQuantity {
   partId: string;
   quantity: number;
   variant?: PartVariant;
+  /** Free-text note about this item in this product, e.g. a bonus variation. Display only. */
+  remarks?: string;
 }
 
 /** Kinds of non-part box contents the app tracks. Never a part slot. */
@@ -100,6 +104,8 @@ export interface Accessory {
 export interface ProductAccessoryQuantity {
   accessoryId: string;
   quantity: number;
+  /** Free-text note about this item in this product, e.g. a colourway. Display only. */
+  remarks?: string;
 }
 
 /** Which named parts and accessories ship in one product. Hand-curated. */
