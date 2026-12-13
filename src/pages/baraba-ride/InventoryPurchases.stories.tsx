@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent, within } from 'storybook/test';
 import { InventoryPurchases } from './InventoryPurchases';
 import { makeInstance, makeInventory, makePurchase } from '@/test/br-inventory';
 import './BrPage.css';
@@ -53,5 +54,18 @@ export const Empty: Story = {
 
 export const PhoneWidth: Story = {
   ...Populated,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
+
+/** BR-01 open: its instances hang off the purchase row. */
+export const Expanded: Story = {
+  ...Populated,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByText('BR-01'));
+  },
+};
+
+export const ExpandedPhoneWidth: Story = {
+  ...Expanded,
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };

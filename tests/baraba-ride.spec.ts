@@ -342,6 +342,75 @@ test('default redirects replace the history entry', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Products' })).toBeVisible();
 });
 
+const chargerRow = (id: string, product: string) => ({
+  id,
+  profile_id: 'e2e',
+  item_id: 'charger:ride-charger',
+  variant_product_code: product,
+  purchase_id: null,
+  status: 'active',
+  in_use: false,
+  condition: null,
+  note: '',
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+});
+
+for (const width of [1280, 375]) {
+  test(`inventory nesting reads as three levels at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/rest/v1/br_instances*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          chargerRow('c1', 'BR-01'),
+          chargerRow('c2', 'BR-02'),
+          chargerRow('c3', 'BR-12'),
+        ]),
+      }),
+    );
+    await page.goto('/baraba-ride/inventory');
+
+    const item = page.locator('details.br-item-group', { hasText: 'Ride Charger' });
+    const chevronTurn = (summary: ReturnType<typeof page.locator>) =>
+      summary.evaluate((el) => getComputedStyle(el, '::before').transform);
+    const itemSummary = item.locator('> summary');
+    const closed = await chevronTurn(itemSummary);
+    await itemSummary.click();
+    // The chevron turns on a short transition, so poll for the change.
+    await expect.poll(() => chevronTurn(itemSummary)).not.toBe(closed);
+
+    const grey = item.locator('details.br-variant-group', { hasText: 'Grey' });
+    await grey.locator('> summary').click();
+    const name = await item.locator('.br-item-name').boundingBox();
+    const colour = await grey.locator('.br-variant-name').boundingBox();
+    const instance = grey.locator('.br-instance').first();
+    const source = await instance.locator('.br-instance-source').boundingBox();
+    expect(name && colour && source).toBeTruthy();
+
+    // Each level is indented from its parent, and an instance's text lines up with its colour's.
+    expect(colour!.x).toBeGreaterThan(name!.x);
+    expect(Math.abs(source!.x - colour!.x)).toBeLessThanOrEqual(1);
+    expect(await instance.evaluate((el) => getComputedStyle(el).borderLeftStyle)).toBe('solid');
+    expect(
+      await grey.locator('.br-variant-name').evaluate((el) => getComputedStyle(el).fontSize),
+    ).not.toBe(await item.locator('.br-item-name').evaluate((el) => getComputedStyle(el).fontSize));
+
+    // Instance actions stay quiet until hovered or focused.
+    const retire = instance.getByRole('button', { name: 'Retire' });
+    expect(await retire.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
 test('navigation rows fit a phone-width viewport', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await page.goto('/baraba-ride/catalog');
