@@ -29,6 +29,7 @@ export function InventoryPurchases({ inventory, claims }: InventoryPurchasesProp
     onRetire: (id, note) => actions.setInstanceStatus(id, 'retired', note || undefined),
     onReactivate: (id) => actions.setInstanceStatus(id, 'active'),
     onDelete: (id) => actions.deleteInstance(id),
+    onSetInUse: (id, inUse) => actions.setInstanceInUse(id, inUse),
   };
 
   const confirmDelete = async (purchaseId: string) => {

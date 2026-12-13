@@ -3,6 +3,7 @@ import type { BrInventory } from '@/hooks/useBrInventory';
 import type { Build } from '@/lib/br/build-types';
 import { countInBuilds } from '@/lib/br/builds';
 import {
+  countInUse,
   groupInstancesByItem,
   type ItemGroup,
   type ItemSection,
@@ -54,9 +55,14 @@ interface ItemCountsProps {
   claims?: Map<string, Build>;
 }
 
-/** Active, in-builds and free (when any are held), and retired (when non-zero) counts. */
+/**
+ * Active, in-builds or in-use and free (when any are held or marked), and
+ * retired (when non-zero) counts. A part is in use only through builds and
+ * anything else only through its mark, so at most one pair is shown.
+ */
 function ItemCounts({ instances, counts, claims }: ItemCountsProps) {
   const inBuilds = claims ? countInBuilds(instances, claims) : 0;
+  const inUse = countInUse(instances);
   return (
     <span className="br-item-counts">
       <span className="br-count-active">{counts.active} active</span>
@@ -64,6 +70,12 @@ function ItemCounts({ instances, counts, claims }: ItemCountsProps) {
         <>
           <span className="br-count-in-builds">{inBuilds} in builds</span>
           <span className="br-count-free">{counts.active - inBuilds} free</span>
+        </>
+      )}
+      {inUse > 0 && (
+        <>
+          <span className="br-count-in-use">{inUse} in use</span>
+          <span className="br-count-free">{counts.active - inUse} free</span>
         </>
       )}
       {counts.retired > 0 && <span className="br-count-retired">{counts.retired} retired</span>}
@@ -83,6 +95,7 @@ export function InventoryItems({ inventory, claims }: InventoryItemsProps) {
     onRetire: (id, note) => actions.setInstanceStatus(id, 'retired', note || undefined),
     onReactivate: (id) => actions.setInstanceStatus(id, 'active'),
     onDelete: (id) => actions.deleteInstance(id),
+    onSetInUse: (id, inUse) => actions.setInstanceInUse(id, inUse),
   };
 
   return (

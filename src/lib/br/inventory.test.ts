@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { countByStatus, groupByVariant, groupInstancesByItem, sortPurchases } from './inventory';
+import {
+  countByStatus,
+  countInUse,
+  groupByVariant,
+  groupInstancesByItem,
+  sortPurchases,
+  takesInUseMark,
+} from './inventory';
+import { resolveItem, type CatalogItem } from './catalog';
 import type { Instance, InstanceStatus, Purchase } from './inventory-types';
 
 let seq = 0;
@@ -10,10 +18,42 @@ const instance = (itemId: string, status: InstanceStatus = 'active'): Instance =
   variantProductCode: null,
   purchaseId: null,
   status,
+  inUse: false,
   condition: null,
   note: '',
   createdAt: '2026-10-01T00:00:00Z',
   updatedAt: '2026-10-01T00:00:00Z',
+});
+
+describe('takesInUseMark', () => {
+  it('accepts every accessory kind', () => {
+    expect(takesInUseMark(resolveItem('charger:ride-charger'))).toBe(true);
+    expect(takesInUseMark(resolveItem('colosseum:fold-colosseum'))).toBe(true);
+  });
+
+  it('accepts an accessory of a kind the catalog does not have yet', () => {
+    const launcher = {
+      kind: 'accessory',
+      accessory: { id: 'launcher:test', kind: 'launcher', nameEn: 'Test', nameJa: 'テスト' },
+    } as unknown as CatalogItem;
+    expect(takesInUseMark(launcher)).toBe(true);
+  });
+
+  it('refuses parts and unknown ids', () => {
+    expect(takesInUseMark(resolveItem('tire:rw32'))).toBe(false);
+    expect(takesInUseMark(resolveItem('cowl:storm-falcon'))).toBe(false);
+    expect(takesInUseMark(null)).toBe(false);
+  });
+});
+
+describe('countInUse', () => {
+  it('counts only active instances marked in use', () => {
+    const marked = { ...instance('charger:ride-charger'), inUse: true };
+    const unmarked = instance('charger:ride-charger');
+    const retired = { ...instance('charger:ride-charger', 'retired'), inUse: true };
+    expect(countInUse([marked, unmarked, retired])).toBe(1);
+    expect(countInUse([])).toBe(0);
+  });
 });
 
 describe('countByStatus', () => {

@@ -15,7 +15,7 @@ import {
 
 const PURCHASE_COLUMNS = 'id, profile_id, product_code, acquired_at, note, created_at';
 const INSTANCE_COLUMNS =
-  'id, profile_id, item_id, variant_product_code, purchase_id, status, condition, note, created_at, updated_at';
+  'id, profile_id, item_id, variant_product_code, purchase_id, status, in_use, condition, note, created_at, updated_at';
 
 function fail(action: string, message: string): never {
   throw new Error(`Could not ${action}: ${message}`);
@@ -126,9 +126,24 @@ export async function setInstanceStatus(
   client: SupabaseClient = supabase,
 ): Promise<void> {
   const patch: Partial<InstanceRow> = { status, updated_at: new Date().toISOString() };
+  // A retired instance is never in use; the database refuses the pair.
+  if (status === 'retired') patch.in_use = false;
   if (note !== undefined) patch.note = note;
   const { error } = await client.from('br_instances').update(patch).eq('id', instanceId);
   if (error) fail(status === 'retired' ? 'retire item' : 'reactivate item', error.message);
+}
+
+/** Marks a non-part instance in use or free. The database refuses parts and retired instances. */
+export async function setInstanceInUse(
+  instanceId: string,
+  inUse: boolean,
+  client: SupabaseClient = supabase,
+): Promise<void> {
+  const { error } = await client
+    .from('br_instances')
+    .update({ in_use: inUse, updated_at: new Date().toISOString() })
+    .eq('id', instanceId);
+  if (error) fail(inUse ? 'mark item in use' : 'mark item free', error.message);
 }
 
 export async function updateInstanceNote(

@@ -339,3 +339,99 @@ describe('InventoryItems with build claims', () => {
     expect(tires.queryByText(/free/)).toBeNull();
   });
 });
+
+describe('InventoryItems with in-use marks', () => {
+  const charger = (overrides: Parameters<typeof makeInstance>[0] = {}) =>
+    makeInstance({ itemId: 'charger:ride-charger', ...overrides });
+
+  it('shows in-use and free counts for an item with marked instances', () => {
+    const inventory = makeInventory({
+      instances: [
+        charger({ inUse: true }),
+        charger({ inUse: true }),
+        charger(),
+        charger(),
+        charger({ variantProductCode: 'BR-02' }),
+      ],
+    });
+    render(<InventoryItems inventory={inventory} />);
+
+    const chargers = within(screen.getByRole('region', { name: 'Chargers' }));
+    expect(chargers.getByText('5 active')).toBeInTheDocument();
+    expect(chargers.getByText('2 in use')).toBeInTheDocument();
+    expect(chargers.getByText('3 free')).toBeInTheDocument();
+  });
+
+  it('shows only the active count when nothing is marked', () => {
+    render(<InventoryItems inventory={makeInventory({ instances: [charger(), charger()] })} />);
+    const chargers = within(screen.getByRole('region', { name: 'Chargers' }));
+    expect(chargers.getByText('2 active')).toBeInTheDocument();
+    expect(chargers.queryByText(/^\d+ in use$/)).toBeNull();
+    expect(chargers.queryByText(/^\d+ free$/)).toBeNull();
+  });
+
+  it('counts marks per variant row', async () => {
+    const inventory = makeInventory({
+      instances: [
+        charger({ inUse: true }),
+        charger({ variantProductCode: 'BR-02' }),
+        charger({ variantProductCode: 'BR-12' }),
+      ],
+    });
+    render(<InventoryItems inventory={inventory} />);
+
+    const chargers = within(screen.getByRole('region', { name: 'Chargers' }));
+    await userEvent.click(chargers.getByText('Ride Charger'));
+    const rows = within(chargers.getByRole('list', { name: 'Ride Charger variants' })).getAllByRole(
+      'group',
+    );
+    expect(rows.map((row) => row.querySelector('summary')?.textContent)).toEqual([
+      'Blue · with Joint Lever1 active',
+      'Grey2 active1 in use1 free',
+    ]);
+  });
+
+  it('routes the mark action to the inventory actions', async () => {
+    const inventory = makeInventory(
+      { instances: [charger({ id: 'a' }), charger({ id: 'b', inUse: true })] },
+      (fn) => vi.fn(fn) as typeof fn,
+    );
+    render(<InventoryItems inventory={inventory} />);
+    await userEvent.click(screen.getByText('Ride Charger'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mark in use' }));
+    expect(inventory.actions.setInstanceInUse).toHaveBeenCalledWith('a', true);
+    await userEvent.click(screen.getByRole('button', { name: 'Mark free' }));
+    expect(inventory.actions.setInstanceInUse).toHaveBeenCalledWith('b', false);
+  });
+
+  it('retires a marked charger through the status action', async () => {
+    const inventory = makeInventory(
+      { instances: [charger({ id: 'a', inUse: true })] },
+      (fn) => vi.fn(fn) as typeof fn,
+    );
+    render(<InventoryItems inventory={inventory} />);
+    await userEvent.click(screen.getByText('Ride Charger'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm retire' }));
+    expect(inventory.actions.setInstanceStatus).toHaveBeenCalledWith('a', 'retired', undefined);
+  });
+
+  it('shows a retired charger with no mark, and a reactivated one as free', async () => {
+    const inventory = makeInventory({
+      instances: [charger({ id: 'r', status: 'retired' }), charger({ id: 'a' })],
+    });
+    render(<InventoryItems inventory={inventory} />);
+    await userEvent.click(screen.getByText('Ride Charger'));
+
+    const rows = within(screen.getByRole('list', { name: 'Ride Charger instances' })).getAllByRole(
+      'listitem',
+    );
+    expect(rows[0]).toHaveTextContent('Retired');
+    expect(rows[0]).not.toHaveTextContent('In use');
+    expect(within(rows[0]).queryByRole('button', { name: /Mark/ })).toBeNull();
+    expect(rows[1]).not.toHaveTextContent('In use');
+    expect(within(rows[1]).getByRole('button', { name: 'Mark in use' })).toBeInTheDocument();
+  });
+});

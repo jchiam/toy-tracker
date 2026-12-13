@@ -10,6 +10,7 @@ vi.mock('@/services/br/inventory', () => ({
   recordPurchase: vi.fn(),
   addInstances: vi.fn(),
   setInstanceStatus: vi.fn(),
+  setInstanceInUse: vi.fn(),
   updateInstanceNote: vi.fn(),
   deleteInstance: vi.fn(),
   deletePurchase: vi.fn(),
@@ -34,6 +35,7 @@ const instance: Instance = {
   variantProductCode: 'BR-01',
   purchaseId: 'p1',
   status: 'active',
+  inUse: false,
   condition: null,
   note: '',
   createdAt: '2026-10-01T00:00:00Z',
@@ -100,6 +102,7 @@ describe('useBrInventory', () => {
       result.current.actions.addInstances({ itemId: 'tire:rw32', variantProductCode: null }, 2),
     );
     await act(() => result.current.actions.setInstanceStatus('i1', 'retired', 'cracked'));
+    await act(() => result.current.actions.setInstanceInUse('i2', true));
     await act(() => result.current.actions.updateInstanceNote('i1', 'spare'));
     await act(() => result.current.actions.deleteInstance('i1'));
     await act(() => result.current.actions.deletePurchase('p1'));
@@ -111,11 +114,12 @@ describe('useBrInventory', () => {
       2,
     );
     expect(inventory.setInstanceStatus).toHaveBeenCalledWith('i1', 'retired', 'cracked');
+    expect(inventory.setInstanceInUse).toHaveBeenCalledWith('i2', true);
     expect(inventory.updateInstanceNote).toHaveBeenCalledWith('i1', 'spare');
     expect(inventory.deleteInstance).toHaveBeenCalledWith('i1');
     expect(inventory.deletePurchase).toHaveBeenCalledWith('p1');
     // initial load + one reload per action + explicit reload
-    expect(listInstances).toHaveBeenCalledTimes(7);
+    expect(listInstances).toHaveBeenCalledTimes(8);
   });
 
   it('records the error when a reload after a write fails', async () => {

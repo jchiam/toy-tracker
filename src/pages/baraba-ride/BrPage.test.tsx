@@ -19,6 +19,7 @@ vi.mock('@/hooks/useBrInventory', () => ({
       recordPurchase: vi.fn(),
       addInstances: vi.fn(),
       setInstanceStatus: vi.fn(),
+      setInstanceInUse: vi.fn(),
       updateInstanceNote: vi.fn(),
       deleteInstance: vi.fn(),
       deletePurchase: vi.fn(),

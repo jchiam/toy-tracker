@@ -27,6 +27,8 @@ export interface Instance {
   /** Purchase it was expanded from, when any. */
   purchaseId: string | null;
   status: InstanceStatus;
+  /** Marked in active use. Only an active, non-part instance can be marked; parts are in use through builds. */
+  inUse: boolean;
   condition: Condition | null;
   note: string;
   createdAt: string;
@@ -56,6 +58,7 @@ export interface InstanceRow {
   variant_product_code: string | null;
   purchase_id: string | null;
   status: InstanceStatus;
+  in_use: boolean;
   condition: Condition | null;
   note: string;
   created_at: string;
@@ -81,6 +84,7 @@ export function instanceFromRow(row: InstanceRow): Instance {
     variantProductCode: row.variant_product_code,
     purchaseId: row.purchase_id,
     status: row.status,
+    inUse: row.in_use,
     condition: row.condition,
     note: row.note,
     createdAt: row.created_at,

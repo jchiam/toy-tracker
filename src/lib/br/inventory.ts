@@ -42,6 +42,20 @@ export function countByStatus(instances: Instance[]): StatusCounts {
   );
 }
 
+/**
+ * Whether instances of an item can be marked in use directly: any catalogued
+ * item that is not a part, so a new accessory kind takes the mark unchanged.
+ * Parts are in use only through builds; an unknown id takes no mark.
+ */
+export function takesInUseMark(item: CatalogItem | null): boolean {
+  return item !== null && item.kind !== 'part';
+}
+
+/** How many of the given instances are active and marked in use. */
+export function countInUse(instances: Instance[]): number {
+  return instances.filter((i) => i.status === 'active' && i.inUse).length;
+}
+
 function sectionKey(item: CatalogItem | null): ItemSection['key'] {
   if (!item) return 'unknown';
   return item.kind === 'part' ? item.part.slot : item.accessory.kind;
