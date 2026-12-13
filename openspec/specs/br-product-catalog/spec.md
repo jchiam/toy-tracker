@@ -46,7 +46,7 @@ The product list SHALL offer filters for product type and for style. The type fi
 
 ### Requirement: Product detail shows contents
 
-Selecting a product SHALL show its slot-level contents and, when a part mapping exists, the named parts it contains, with a link to the official product page. Each product's detail SHALL have its own URL, `/baraba-ride/catalog/products/<code>`, and SHALL offer a link back to the product list.
+Selecting a product SHALL show its slot-level contents and, when a part mapping exists, the named parts it contains, with a link to the official product page. A part-bearing product whose printed contents name no part slot SHALL NOT show its generic body label as contents: it SHALL show slot counts derived from its mapping when one exists, and otherwise state that the contents are not yet published. Each product's detail SHALL have its own URL, `/baraba-ride/catalog/products/<code>`, and SHALL offer a link back to the product list.
 
 #### Scenario: Mapped product
 
@@ -57,6 +57,21 @@ Selecting a product SHALL show its slot-level contents and, when a part mapping 
 
 - **WHEN** the user opens a product with no part mapping
 - **THEN** only slot-level counts are shown, with no guessed part names
+
+#### Scenario: Unpublished contents, mapped
+
+- **WHEN** the user opens BR-11, whose printed contents are `body: 1` and whose mapping lists one cowl, one bumper, four tires, and one chassis
+- **THEN** the contents show those slot counts, not "Body × 1", and the named parts are listed
+
+#### Scenario: Unpublished contents, unmapped
+
+- **WHEN** the user opens a starter set whose printed contents are `body: 1` and which has no mapping
+- **THEN** the contents section states that the contents are not yet published, with no guessed part names
+
+#### Scenario: Tool keeps its printed contents
+
+- **WHEN** the user opens BR-10, a tool whose printed contents are `body: 1`
+- **THEN** its printed contents are shown as before
 
 #### Scenario: Product selected from the list
 
@@ -129,3 +144,17 @@ The catalog SHALL load images only from the app's own origin and the configured 
 
 - **WHEN** the product list, a product detail, and the parts view are rendered
 - **THEN** no image request is made to a Bandai host
+
+### Requirement: Product detail shows mapping remarks
+
+When a mapping line carries remarks, the product detail SHALL show them with that item in the product's named contents.
+
+#### Scenario: Charger remark shown
+
+- **WHEN** the user opens BR-12, whose charger line remarks that a Joint Lever is included
+- **THEN** the charger is listed with that remark
+
+#### Scenario: No remark
+
+- **WHEN** a mapping line has no remarks
+- **THEN** the item is listed as before, with no empty remark

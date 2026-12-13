@@ -11,7 +11,11 @@ import {
 } from './catalog';
 import type { Accessory, CropBox, Part, Product, ProductParts } from './types';
 
-const product = (code: string, contents: Product['contents']): Product => ({
+const product = (
+  code: string,
+  contents: Product['contents'],
+  overrides: Partial<Product> = {},
+): Product => ({
   code,
   nameEn: code,
   nameJa: code,
@@ -21,13 +25,15 @@ const product = (code: string, contents: Product['contents']): Product => ({
   releaseDate: '2026-09-19',
   contents,
   images: [1, 2, 3, 4, 5].map((n) => `/assets/baraba-ride/products/${code}/${n}.jpg`),
+  shotSize: 1500,
   sourceId: '01_00000',
   sourceUrl: 'https://example.com/',
+  ...overrides,
 });
 
 const products = [
   product('BR-01', { cowl: 1, tire: 4, sticker: 1, charger: 1 }),
-  product('BR-10', { body: 1 }),
+  product('BR-10', { body: 1 }, { type: 'tool', style: null }),
 ];
 const accessories: Accessory[] = [
   {
@@ -63,6 +69,7 @@ describe('validateCatalog', () => {
     expect(validateCatalog(products, parts, mapping)).toEqual({
       errors: [],
       unmapped: [],
+      unpublished: [],
       missingImages: ['BR-01 cowl:storm-falcon', 'BR-01 tire:h36'],
     });
   });
@@ -124,12 +131,101 @@ describe('validateCatalog', () => {
     expect(validateCatalog(products, parts, [])).toEqual({
       errors: [],
       unmapped: ['BR-01'],
+      unpublished: [],
       missingImages: [],
     });
   });
 
   it('does not report products that contain no parts', () => {
     expect(validateCatalog(products, parts, mapping).unmapped).not.toContain('BR-10');
+  });
+
+  describe('remarks', () => {
+    const withRemarks = (partRemarks?: string, chargerRemarks?: string): ProductParts[] => [
+      {
+        ...mapping[0],
+        parts: [
+          { partId: 'cowl:storm-falcon', quantity: 1, remarks: partRemarks },
+          { partId: 'tire:h36', quantity: 4 },
+        ],
+        accessories: [
+          { accessoryId: 'charger:ride-charger', quantity: 1, remarks: chargerRemarks },
+        ],
+      },
+    ];
+
+    it('accepts remarks on part and accessory lines', () => {
+      const { errors } = validateCatalog(
+        products,
+        parts,
+        withRemarks('Bonus sticker', 'Blue. Includes a Joint Lever.'),
+        accessories,
+      );
+      expect(errors).toEqual([]);
+    });
+
+    it('rejects blank remarks, naming the product and item', () => {
+      const { errors } = validateCatalog(products, parts, withRemarks('', '  '), accessories);
+      expect(errors).toEqual([
+        'BR-01 "cowl:storm-falcon" has empty remarks',
+        'BR-01 "charger:ride-charger" has empty remarks',
+      ]);
+    });
+  });
+
+  describe('unpublished contents', () => {
+    const bodyOnly = product('BR-11', { body: 1 });
+    const withBodyOnly = [...products, bodyOnly];
+    const fullMachine: ProductParts = {
+      productCode: 'BR-11',
+      parts: [
+        { partId: 'cowl:storm-falcon', quantity: 1 },
+        { partId: 'tire:h36', quantity: 4 },
+      ],
+      source: 'test',
+    };
+
+    it('reports a body-only starter set as unmapped and unpublished', () => {
+      const result = validateCatalog(withBodyOnly, parts, mapping);
+      expect(result.errors).toEqual([]);
+      expect(result.unmapped).toEqual(['BR-11']);
+      expect(result.unpublished).toEqual(['BR-11']);
+    });
+
+    it('accepts its mapping without comparing printed slot counts', () => {
+      const result = validateCatalog(withBodyOnly, parts, [...mapping, fullMachine]);
+      expect(result.errors).toEqual([]);
+      expect(result.unmapped).toEqual([]);
+      expect(result.unpublished).toEqual(['BR-11']);
+    });
+
+    it('rejects a mapping that lists only accessories, naming the product', () => {
+      const set = product('BR-12', { body: 1 }, { type: 'set' });
+      const { errors } = validateCatalog(
+        [...products, set],
+        parts,
+        [
+          ...mapping,
+          {
+            productCode: 'BR-12',
+            parts: [],
+            accessories: [{ accessoryId: 'charger:ride-charger', quantity: 1 }],
+            source: 'test',
+          },
+        ],
+        accessories,
+      );
+      expect(errors).toEqual([
+        'BR-12 has unpublished contents, so its mapping must list its parts',
+      ]);
+    });
+
+    it('reports neither a tool nor a booster pack', () => {
+      const pack = product('BR-14', { tire: 4, sticker: 1 }, { type: 'booster-pack', style: null });
+      const result = validateCatalog([...products, pack], parts, mapping);
+      expect(result.unmapped).toEqual([]);
+      expect(result.unpublished).toEqual([]);
+    });
   });
 
   describe('accessories', () => {
@@ -239,6 +335,33 @@ describe('validateCatalog variants', () => {
   });
 });
 
+describe('validateCatalog shot size', () => {
+  const reaching1300 = (shotSize: number) =>
+    validateCatalog([product('BR-01', { cowl: 1, tire: 4 }, { shotSize })], parts, [
+      {
+        ...mapping[0],
+        parts: [
+          {
+            partId: 'cowl:storm-falcon',
+            quantity: 1,
+            variant: {
+              color: 'White',
+              image: { shot: 3, crop: { x: 1000, y: 0, w: 300, h: 300 } },
+            },
+          },
+          { partId: 'tire:h36', quantity: 4 },
+        ],
+      },
+    ]).errors;
+
+  it('checks crops against the shot size of the product', () => {
+    expect(reaching1300(1500)).toEqual([]);
+    expect(reaching1300(1200)).toEqual([
+      'BR-01 "cowl:storm-falcon" variant crop is not inside the 1200px shot',
+    ]);
+  });
+});
+
 describe('committed catalog data', () => {
   it('is valid', () => {
     expect(validateCatalog(PRODUCTS, PARTS, PRODUCT_PARTS, ACCESSORIES).errors).toEqual([]);
@@ -263,6 +386,7 @@ describe('committed catalog data', () => {
       ['BR-01', 'White'],
       ['BR-04', 'Red'],
       ['BR-07', 'Black'],
+      ['BR-12', 'Blue'],
     ]);
   });
 

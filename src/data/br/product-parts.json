@@ -675,5 +675,233 @@
       }
     ],
     "source": "Official product page lists the arena as its sole content (本体)."
+  },
+  {
+    "productCode": "BR-11",
+    "parts": [
+      {
+        "partId": "cowl:abyss-shark",
+        "quantity": 1,
+        "variant": {
+          "color": "Teal",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 20,
+              "y": 335,
+              "w": 270,
+              "h": 270
+            }
+          }
+        }
+      },
+      {
+        "partId": "bumper:razor-fin",
+        "quantity": 1,
+        "variant": {
+          "color": "Purple",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 26,
+              "y": 625,
+              "w": 240,
+              "h": 240
+            }
+          }
+        }
+      },
+      {
+        "partId": "tire:b32",
+        "quantity": 4,
+        "variant": {
+          "color": "Purple",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 620,
+              "y": 630,
+              "w": 258,
+              "h": 258
+            }
+          }
+        }
+      },
+      {
+        "partId": "chassis:alpha",
+        "quantity": 1,
+        "variant": {
+          "color": "Black",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 615,
+              "y": 345,
+              "w": 258,
+              "h": 258
+            }
+          }
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "accessoryId": "charger:ride-charger",
+        "quantity": 1
+      }
+    ],
+    "source": "Official breakdown shot (shot 3) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Bumper English name transliterated from レイザーフィン. The box holds 4 identical B32 tires (no handed split), confirmed by the collection owner (2026-12-13)."
+  },
+  {
+    "productCode": "BR-12",
+    "parts": [
+      {
+        "partId": "cowl:storm-falcon",
+        "quantity": 1,
+        "variant": {
+          "color": "Blue",
+          "image": {
+            "shot": 4,
+            "crop": {
+              "x": 5,
+              "y": 292,
+              "w": 280,
+              "h": 300
+            }
+          }
+        }
+      },
+      {
+        "partId": "bumper:dual-blade",
+        "quantity": 1,
+        "variant": {
+          "color": "White",
+          "image": {
+            "shot": 4,
+            "crop": {
+              "x": 26,
+              "y": 625,
+              "w": 240,
+              "h": 240
+            }
+          }
+        }
+      },
+      {
+        "partId": "tire:rw32",
+        "quantity": 2,
+        "variant": {
+          "color": "White",
+          "image": {
+            "shot": 4,
+            "crop": {
+              "x": 620,
+              "y": 630,
+              "w": 258,
+              "h": 258
+            }
+          }
+        }
+      },
+      {
+        "partId": "tire:lw32",
+        "quantity": 2,
+        "variant": {
+          "color": "White",
+          "image": {
+            "shot": 4,
+            "crop": {
+              "x": 620,
+              "y": 630,
+              "w": 258,
+              "h": 258
+            }
+          }
+        }
+      },
+      {
+        "partId": "chassis:alpha",
+        "quantity": 1,
+        "variant": {
+          "color": "Navy",
+          "image": {
+            "shot": 4,
+            "crop": {
+              "x": 615,
+              "y": 345,
+              "w": 258,
+              "h": 258
+            }
+          }
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "accessoryId": "charger:ride-charger",
+        "quantity": 1,
+        "remarks": "Blue. Includes a Joint Lever."
+      },
+      {
+        "accessoryId": "colosseum:fold-colosseum",
+        "quantity": 1,
+        "remarks": "White."
+      }
+    ],
+    "source": "Official breakdown shot (shot 4) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Colours, the Joint Lever, and the white Fold Colosseum confirmed by the collection owner (2026-12-13)."
+  },
+  {
+    "productCode": "BR-13",
+    "parts": [
+      {
+        "partId": "cowl:iron-crust",
+        "quantity": 1,
+        "variant": {
+          "color": "Magenta",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 343,
+              "y": 78,
+              "w": 257,
+              "h": 257
+            }
+          }
+        }
+      },
+      {
+        "partId": "bumper:fiddler-edge",
+        "quantity": 1,
+        "variant": {
+          "color": "Purple",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 346,
+              "y": 463,
+              "w": 240,
+              "h": 240
+            }
+          }
+        }
+      },
+      {
+        "partId": "tire:c36",
+        "quantity": 4,
+        "variant": {
+          "color": "Purple",
+          "image": {
+            "shot": 3,
+            "crop": {
+              "x": 355,
+              "y": 806,
+              "w": 255,
+              "h": 255
+            }
+          }
+        }
+      }
+    ],
+    "source": "Official breakdown shot (shot 3) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Bumper English name transliterated from フィドラーエッジ (a fiddler crab: the set is crab-themed)."
   }
 ]

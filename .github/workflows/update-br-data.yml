@@ -43,6 +43,16 @@ jobs:
           IMAGEKIT_PRIVATE_KEY: ${{ secrets.IMAGEKIT_PRIVATE_KEY }}
         run: npm run data:br
 
+      # Fails while a released product has no part mapping. The run carries on so
+      # a changed catalog still gets its PR (as a draft listing the products); the
+      # last step then fails the job.
+      - name: Check released products are mapped
+        id: releases
+        continue-on-error: true
+        env:
+          BR_PENDING_REPORT: ${{ runner.temp }}/br-pending.md
+        run: npm run check:br-releases
+
       - name: Check for changes
         id: changes
         run: |
@@ -62,11 +72,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TESTS: ${{ steps.tests.outcome }}
+          RELEASES: ${{ steps.releases.outcome }}
+          REPORT_PATH: ${{ runner.temp }}/br-pending.md
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PR_BODY: |
             Automated weekly update of the Baraba Ride product catalog and product shots from the official [Bandai lineup](https://toy.bandai.co.jp/ja/series/barabaride/lineup/).
 
-            New products arrive without part mappings: curate `parts.json` / `product-parts.json` / `accessories.json` by hand once they are released.
+            The update is complete only when every released product has a part mapping: curate `parts.json` / `product-parts.json` / `accessories.json` by hand and push to this branch. CI runs the release check on it.
 
             This PR was opened by GitHub Actions, so `ci.yml` does not run on it until a person pushes to the branch (or closes and reopens it).
         run: |
@@ -77,6 +89,11 @@ jobs:
           else
             DRAFT="--draft"
             BODY="$PR_BODY"$'\n'"**Unit tests failed** in the [update run]($RUN_URL): fix them on this branch before merging."
+          fi
+          if [ "$RELEASES" != "success" ]; then
+            DRAFT="--draft"
+            REPORT=$(cat "$REPORT_PATH" 2>/dev/null || echo "**Release check failed**: see the [update run]($RUN_URL).")
+            BODY="$BODY"$'\n\n'"$REPORT"
           fi
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
@@ -90,3 +107,15 @@ jobs:
             --body "$BODY" \
             --base main \
             --head "$BRANCH"
+
+      # With no catalog change there is no PR to carry the report, so the run
+      # summary does; either way the run fails until every release is mapped.
+      - name: Report unmapped releases
+        if: steps.releases.outcome != 'success'
+        env:
+          REPORT_PATH: ${{ runner.temp }}/br-pending.md
+        run: |
+          # The file is missing only if the check itself crashed; its log says why.
+          if [ -f "$REPORT_PATH" ]; then cat "$REPORT_PATH" >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "::error::Released Baraba Ride products have no part mapping; see the run summary"
+          exit 1

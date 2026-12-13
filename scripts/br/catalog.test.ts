@@ -99,6 +99,7 @@ describe('parseItemJa', () => {
         'https://assets-toy.bandai.co.jp/toy/ja/product/2026/08/jlh1ahV7abUF4fZq/1000256148_4.jpg',
         'https://assets-toy.bandai.co.jp/toy/ja/product/2026/08/zPkL5wswCYy8pqnb/1000256148_5.jpg',
       ],
+      shotSize: 1500,
       manualUrl: 'https://toy.bandai.co.jp/manuals/pdf.php?id=2852278',
     });
   });
@@ -126,6 +127,21 @@ describe('parseItemJa', () => {
       'https://bandai-a.akamaihd.net/bc/img/model/xl/1000259488_6.jpg',
       'https://bandai-a.akamaihd.net/bc/img/model/xl/1000259488_7.jpg',
     ]);
+  });
+
+  it('records the shot size of each host', () => {
+    expect(parseItemJa(fixture('item-br-01.ja.html'), 'BR-01').shotSize).toBe(1500);
+    expect(parseItemJa(fixture('item-br-12.ja.html'), 'BR-12').shotSize).toBe(1200);
+  });
+
+  it('fails naming the product when its shots mix hosts', () => {
+    const html = fixture('item-br-12.ja.html').replace(
+      'https://bandai-a.akamaihd.net/bc/img/model/xl/1000259488_2.jpg',
+      'https://assets-toy.bandai.co.jp/toy/ja/product/2026/08/x/1000259488_2.jpg',
+    );
+    expect(() => parseItemJa(html, 'BR-12')).toThrow(
+      /BR-12: cannot parse images — shots come from more than one host/,
+    );
   });
 
   it('fails on a shot that is not on an official asset host', () => {
@@ -270,6 +286,7 @@ describe('buildProduct and serializeProducts', () => {
         '/assets/baraba-ride/products/BR-07/3.jpg',
         '/assets/baraba-ride/products/BR-07/4.jpg',
       ],
+      shotSize: 1500,
       sourceId: '01_21004',
       sourceUrl: 'https://toy.bandai.co.jp/ja/item/01_21004/',
     });

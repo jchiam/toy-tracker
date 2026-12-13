@@ -18,6 +18,7 @@ const products: Product[] = [
       '/assets/baraba-ride/products/BR-07/1.jpg',
       '/assets/baraba-ride/products/BR-07/2.jpg',
     ],
+    shotSize: 1500,
     sourceId: '01_21004',
     sourceUrl: 'https://toy.bandai.co.jp/ja/item/01_21004/',
   },

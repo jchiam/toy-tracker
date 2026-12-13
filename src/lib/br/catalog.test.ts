@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
   findAccessorySources,
+  hasUnpublishedContents,
+  isPartBearing,
   purchasableProducts,
   resolveItem,
   resolveProductContents,
   slotsWithParts,
   PARTS,
+  PRODUCTS,
 } from './catalog';
 
 describe('slotsWithParts', () => {
@@ -76,6 +79,19 @@ describe('resolveProductContents', () => {
     ).toBe(false);
   });
 
+  it('tracks a body-only product through its mapping, with no item for the body label', () => {
+    const lines = resolveProductContents('BR-11')!;
+    const ids = lines.map((l) => (l.item.kind === 'part' ? l.item.part.id : l.item.accessory.id));
+    expect(ids).toEqual([
+      'cowl:abyss-shark',
+      'bumper:razor-fin',
+      'tire:b32',
+      'chassis:alpha',
+      'charger:ride-charger',
+    ]);
+    expect(lines.map((l) => l.quantity)).toEqual([1, 1, 4, 1, 1]);
+  });
+
   it('returns null for an unmapped product', () => {
     expect(resolveProductContents('BR-99')).toBeNull();
   });
@@ -90,6 +106,8 @@ describe('findAccessorySources', () => {
       'BR-04',
       'BR-05',
       'BR-06',
+      'BR-11',
+      'BR-12',
     ]);
   });
 
@@ -111,11 +129,29 @@ describe('purchasableProducts', () => {
       'BR-08',
       'BR-09',
       'BR-10',
+      'BR-11',
+      'BR-12',
+      'BR-13',
     ]);
   });
 
   it('drops a product with no mapping entry', () => {
     const unmapped = purchasableProducts(undefined, []);
     expect(unmapped).toEqual([]);
+  });
+});
+
+describe('isPartBearing and hasUnpublishedContents', () => {
+  const byCode = (code: string) => PRODUCTS.find((p) => p.code === code)!;
+
+  it.each([
+    ['BR-01', true, false],
+    ['BR-10', false, false],
+    ['BR-11', true, true],
+    ['BR-12', true, true],
+    ['BR-14', false, false],
+  ])('classes %s', (code, partBearing, unpublished) => {
+    expect(isPartBearing(byCode(code))).toBe(partBearing);
+    expect(hasUnpublishedContents(byCode(code))).toBe(unpublished);
   });
 });

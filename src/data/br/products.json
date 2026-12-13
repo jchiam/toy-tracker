@@ -26,6 +26,7 @@
       "/assets/baraba-ride/products/BR-01/4.jpg",
       "/assets/baraba-ride/products/BR-01/5.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21000",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21000/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852278"
@@ -57,6 +58,7 @@
       "/assets/baraba-ride/products/BR-02/4.jpg",
       "/assets/baraba-ride/products/BR-02/5.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21001",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21001/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852279"
@@ -88,6 +90,7 @@
       "/assets/baraba-ride/products/BR-03/4.jpg",
       "/assets/baraba-ride/products/BR-03/5.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21009",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21009/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852280"
@@ -119,6 +122,7 @@
       "/assets/baraba-ride/products/BR-04/4.jpg",
       "/assets/baraba-ride/products/BR-04/5.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21007",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21007/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852822"
@@ -150,6 +154,7 @@
       "/assets/baraba-ride/products/BR-05/4.jpg",
       "/assets/baraba-ride/products/BR-05/5.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21006",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21006/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852815"
@@ -181,6 +186,7 @@
       "/assets/baraba-ride/products/BR-06/4.jpg",
       "/assets/baraba-ride/products/BR-06/5.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21005",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21005/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852816"
@@ -209,6 +215,7 @@
       "/assets/baraba-ride/products/BR-07/3.jpg",
       "/assets/baraba-ride/products/BR-07/4.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21004",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21004/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852818"
@@ -237,6 +244,7 @@
       "/assets/baraba-ride/products/BR-08/3.jpg",
       "/assets/baraba-ride/products/BR-08/4.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21003",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21003/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852819"
@@ -265,6 +273,7 @@
       "/assets/baraba-ride/products/BR-09/3.jpg",
       "/assets/baraba-ride/products/BR-09/4.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21002",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21002/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852820"
@@ -290,6 +299,7 @@
       "/assets/baraba-ride/products/BR-10/3.jpg",
       "/assets/baraba-ride/products/BR-10/4.jpg"
     ],
+    "shotSize": 1500,
     "sourceId": "01_21008",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21008/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2852821"
@@ -316,6 +326,7 @@
       "/assets/baraba-ride/products/BR-11/4.jpg",
       "/assets/baraba-ride/products/BR-11/5.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21323",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21323/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874214"
@@ -344,6 +355,7 @@
       "/assets/baraba-ride/products/BR-12/6.jpg",
       "/assets/baraba-ride/products/BR-12/7.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21324",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21324/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874215"
@@ -370,6 +382,7 @@
       "/assets/baraba-ride/products/BR-13/4.jpg",
       "/assets/baraba-ride/products/BR-13/5.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21325",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21325/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874216"
@@ -400,6 +413,7 @@
       "/assets/baraba-ride/products/BR-14/7.jpg",
       "/assets/baraba-ride/products/BR-14/8.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21326",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21326/",
     "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874217"
@@ -431,6 +445,7 @@
       "/assets/baraba-ride/products/BR-15/4.jpg",
       "/assets/baraba-ride/products/BR-15/5.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21417",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21417/"
   },
@@ -461,6 +476,7 @@
       "/assets/baraba-ride/products/BR-16/7.jpg",
       "/assets/baraba-ride/products/BR-16/8.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21416",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21416/"
   },
@@ -491,6 +507,7 @@
       "/assets/baraba-ride/products/BR-CG/4.jpg",
       "/assets/baraba-ride/products/BR-CG/5.jpg"
     ],
+    "shotSize": 1200,
     "sourceId": "01_21451",
     "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21451/"
   }

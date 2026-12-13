@@ -53,12 +53,18 @@ describe('PlanPartPicker', () => {
 
   it('offers only the parts of the slot', () => {
     const { dialog } = renderPicker({ slot: 'cowl' });
-    expect(partNames(dialog)).toEqual(['Storm Falcon', 'Lash Stallion', 'Fury Lizard']);
+    expect(partNames(dialog)).toEqual([
+      'Storm Falcon',
+      'Lash Stallion',
+      'Fury Lizard',
+      'Abyss Shark',
+      'Iron Crust',
+    ]);
   });
 
   it('offers every tire for a wheel, left and right alike', () => {
     const { dialog } = renderPicker({ slot: 'tire' });
-    expect(partNames(dialog)).toEqual(['RW32', 'LW32', 'H36', 'C36']);
+    expect(partNames(dialog)).toEqual(['RW32', 'LW32', 'H36', 'C36', 'B32']);
   });
 
   it('never offers an accessory', () => {

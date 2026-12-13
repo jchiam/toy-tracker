@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "verify:csp": "node scripts/verify-csp-connect-src.mjs",
     "data:br": "node scripts/br/fetch-catalog.ts",
+    "check:br-releases": "node scripts/br/check-releases.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview",
