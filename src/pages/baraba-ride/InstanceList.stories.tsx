@@ -22,6 +22,7 @@ const instance = (overrides: Partial<Instance>): Instance => ({
   variantProductCode: 'BR-01',
   purchaseId: 'p1',
   status: 'active',
+  inUse: false,
   condition: null,
   note: '',
   createdAt: '2026-10-01T00:00:00Z',
@@ -45,7 +46,7 @@ const meta: Meta<typeof InstanceList> = {
   args: {
     label: 'RW32',
     purchases: [purchase],
-    actions: { onRetire: noop, onReactivate: noop, onDelete: noop },
+    actions: { onRetire: noop, onReactivate: noop, onDelete: noop, onSetInUse: noop },
   },
 };
 
@@ -80,6 +81,18 @@ export const HeldByBuild: Story = {
       </MemoryRouter>
     ),
   ],
+};
+
+/** Chargers offer the in-use mark; one is marked, one retired one offers nothing. */
+export const ChargersInUse: Story = {
+  args: {
+    label: 'Ride Charger',
+    instances: [
+      instance({ id: 'c1', itemId: 'charger:ride-charger', inUse: true }),
+      instance({ id: 'c2', itemId: 'charger:ride-charger', variantProductCode: 'BR-02' }),
+      instance({ id: 'c3', itemId: 'charger:ride-charger', status: 'retired', note: 'snapped' }),
+    ],
+  },
 };
 
 export const PhoneWidth: Story = {

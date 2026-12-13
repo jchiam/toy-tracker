@@ -652,7 +652,7 @@ button.br-danger:hover {
   margin-top: var(--spacing-3);
 }
 
-.br-instance-build {
+.br-instance-tag {
   font-size: var(--typography-font-size-sm);
   color: var(--color-text-secondary);
 }

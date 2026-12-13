@@ -58,6 +58,48 @@ describe('InventoryPurchases', () => {
     expect(items[0]).toHaveTextContent('Retired');
   });
 
+  it('shows a marked charger as in use and routes the mark action', async () => {
+    const inventory = makeInventory(
+      {
+        purchases: [makePurchase({ id: 'p1', productCode: 'BR-01' })],
+        instances: [
+          makeInstance({ id: 'c', purchaseId: 'p1', itemId: 'charger:ride-charger', inUse: true }),
+          makeInstance({ id: 't', purchaseId: 'p1', itemId: 'tire:rw32' }),
+        ],
+      },
+      spy,
+    );
+    render(<InventoryPurchases inventory={inventory} />);
+    await userEvent.click(screen.getByText('Storm Falcon'));
+    const items = within(screen.getByRole('list', { name: 'BR-01 items' })).getAllByRole(
+      'listitem',
+    );
+    const charger = items.find((item) => item.textContent?.includes('In use'))!;
+    expect(items.filter((item) => item.textContent?.includes('In use'))).toHaveLength(1);
+    await userEvent.click(within(charger).getByRole('button', { name: 'Mark free' }));
+    expect(inventory.actions.setInstanceInUse).toHaveBeenCalledWith('c', false);
+  });
+
+  it('still deletes a purchase containing an instance marked in use', async () => {
+    const inventory = makeInventory(
+      {
+        purchases: [makePurchase({ id: 'p1', productCode: 'BR-01' })],
+        instances: [
+          makeInstance({ purchaseId: 'p1', itemId: 'charger:ride-charger', inUse: true }),
+          makeInstance({ purchaseId: 'p1', itemId: 'tire:rw32' }),
+        ],
+      },
+      spy,
+    );
+    render(<InventoryPurchases inventory={inventory} />);
+    await userEvent.click(screen.getByText('Storm Falcon'));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete purchase' }));
+    const group = screen.getByRole('group', { name: 'Delete this purchase' });
+    expect(group).toHaveTextContent('Delete this purchase and its 2 items?');
+    await userEvent.click(within(group).getByRole('button', { name: 'Confirm delete' }));
+    expect(inventory.actions.deletePurchase).toHaveBeenCalledWith('p1');
+  });
+
   it('deletes a purchase only after confirming the number of items removed', async () => {
     const inventory = makeInventory(
       {

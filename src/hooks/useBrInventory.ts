@@ -6,6 +6,8 @@ export interface BrInventoryActions {
   recordPurchase: (input: inventory.RecordPurchaseInput) => Promise<void>;
   addInstances: (item: NewInstance, quantity: number) => Promise<void>;
   setInstanceStatus: (instanceId: string, status: InstanceStatus, note?: string) => Promise<void>;
+  /** Marks a non-part instance in use or free. */
+  setInstanceInUse: (instanceId: string, inUse: boolean) => Promise<void>;
   updateInstanceNote: (instanceId: string, note: string) => Promise<void>;
   deleteInstance: (instanceId: string) => Promise<void>;
   deletePurchase: (purchaseId: string) => Promise<void>;
@@ -91,6 +93,7 @@ export function useBrInventory(userId: string): BrInventory {
     addInstances: (item, quantity) => run(() => inventory.addInstances(userId, item, quantity)),
     setInstanceStatus: (id, status, note) =>
       run(() => inventory.setInstanceStatus(id, status, note)),
+    setInstanceInUse: (id, inUse) => run(() => inventory.setInstanceInUse(id, inUse)),
     updateInstanceNote: (id, note) => run(() => inventory.updateInstanceNote(id, note)),
     deleteInstance: (id) => run(() => inventory.deleteInstance(id)),
     deletePurchase: (id) => run(() => inventory.deletePurchase(id)),

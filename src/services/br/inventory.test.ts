@@ -7,6 +7,7 @@ import {
   listInstances,
   listPurchases,
   recordPurchase,
+  setInstanceInUse,
   setInstanceStatus,
   updateInstanceNote,
 } from './inventory';
@@ -40,6 +41,7 @@ const instanceRow: InstanceRow = {
   variant_product_code: 'BR-01',
   purchase_id: 'p1',
   status: 'active',
+  in_use: false,
   condition: null,
   note: '',
   created_at: '2026-10-01T00:00:00Z',
@@ -110,6 +112,7 @@ describe('listInstances', () => {
         variantProductCode: 'BR-01',
         purchaseId: 'p1',
         status: 'active',
+        inUse: false,
         condition: null,
         note: '',
         createdAt: '2026-10-01T00:00:00Z',
@@ -278,7 +281,7 @@ describe('instance updates', () => {
     );
     await setInstanceStatus('i1', 'retired', 'cracked', client);
     expect(calls[0].query.get('id')).toBe('eq.i1');
-    expect(calls[0].body).toMatchObject({ status: 'retired', note: 'cracked' });
+    expect(calls[0].body).toMatchObject({ status: 'retired', note: 'cracked', in_use: false });
     expect(calls[0].body).toHaveProperty('updated_at');
   });
 
@@ -292,7 +295,33 @@ describe('instance updates', () => {
     );
     await setInstanceStatus('i1', 'active', undefined, client);
     expect(calls[0].body).not.toHaveProperty('note');
+    expect(calls[0].body).not.toHaveProperty('in_use');
     expect(calls[0].body).toMatchObject({ status: 'active' });
+  });
+
+  it.each([true, false])('sets the in-use mark to %s', async (inUse) => {
+    const { calls, record } = recorder();
+    server.use(
+      http.patch(`${REST}/br_instances`, async ({ request }) => {
+        await record(request);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await setInstanceInUse('i1', inUse, client);
+    expect(calls[0].query.get('id')).toBe('eq.i1');
+    expect(calls[0].body).toEqual({ in_use: inUse, updated_at: expect.any(String) });
+  });
+
+  it.each([
+    [true, 'Could not mark item in use: nope'],
+    [false, 'Could not mark item free: nope'],
+  ])('names the failed in-use write (%s)', async (inUse, message) => {
+    server.use(
+      http.patch(`${REST}/br_instances`, () =>
+        HttpResponse.json({ message: 'nope' }, { status: 400 }),
+      ),
+    );
+    await expect(setInstanceInUse('i1', inUse, client)).rejects.toThrow(message);
   });
 
   it('updates the note', async () => {

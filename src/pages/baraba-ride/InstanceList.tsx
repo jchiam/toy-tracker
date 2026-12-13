@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import type { Build } from '@/lib/br/build-types';
 import type { Instance, Purchase } from '@/lib/br/inventory-types';
 import type { Product } from '@/lib/br/types';
-import { PRODUCTS } from '@/lib/br/catalog';
+import { PRODUCTS, resolveItem } from '@/lib/br/catalog';
+import { takesInUseMark } from '@/lib/br/inventory';
 import { formatDate } from '@/lib/br/labels';
 import { brRoutes } from '@/lib/br/routes';
 
@@ -11,6 +12,8 @@ export interface InstanceListActions {
   onRetire: (instanceId: string, note: string) => Promise<void>;
   onReactivate: (instanceId: string) => Promise<void>;
   onDelete: (instanceId: string) => Promise<void>;
+  /** Marks a non-part instance in use or free. */
+  onSetInUse: (instanceId: string, inUse: boolean) => Promise<void>;
 }
 
 interface InstanceListProps {
@@ -73,6 +76,8 @@ export function InstanceList({
         const isPending = pending?.id === instance.id;
         const heldBy = claims.get(instance.id);
         const blockedId = heldBy ? `br-instance-held-${instance.id}` : undefined;
+        const markable =
+          instance.status === 'active' && takesInUseMark(resolveItem(instance.itemId));
         return (
           <li
             key={instance.id}
@@ -91,11 +96,21 @@ export function InstanceList({
               </span>
               {instance.note && <span className="br-instance-note">{instance.note}</span>}
               {heldBy && (
-                <span id={blockedId} className="br-instance-build">
+                <span id={blockedId} className="br-instance-tag">
                   In use by <Link to={brRoutes.build(heldBy.id)}>{heldBy.name}</Link>
                 </span>
               )}
+              {instance.inUse && <span className="br-instance-tag br-instance-in-use">In use</span>}
               <span className="br-instance-actions">
+                {markable && (
+                  <button
+                    type="button"
+                    onClick={() => run(() => actions.onSetInUse(instance.id, !instance.inUse))}
+                    disabled={busy}
+                  >
+                    {instance.inUse ? 'Mark free' : 'Mark in use'}
+                  </button>
+                )}
                 {instance.status === 'active' ? (
                   <button
                     type="button"

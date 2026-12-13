@@ -23,6 +23,7 @@ const base: Instance = {
   variantProductCode: 'BR-01',
   purchaseId: 'p1',
   status: 'active',
+  inUse: false,
   condition: null,
   note: '',
   createdAt: '2026-10-01T00:00:00Z',
@@ -33,6 +34,7 @@ const actions = {
   onRetire: vi.fn(async () => {}),
   onReactivate: vi.fn(async () => {}),
   onDelete: vi.fn(async () => {}),
+  onSetInUse: vi.fn(async (_id: string, _inUse: boolean) => {}),
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -175,5 +177,61 @@ describe('InstanceList with build claims', () => {
     await userEvent.click(spareRow.getByRole('button', { name: 'Delete' }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(actions.onDelete).toHaveBeenCalledWith('spare');
+  });
+
+  describe('in-use mark', () => {
+    const charger: Instance = { ...base, id: 'c1', itemId: 'charger:ride-charger' };
+    const colosseum: Instance = {
+      ...base,
+      id: 'k1',
+      itemId: 'colosseum:fold-colosseum',
+      variantProductCode: 'BR-10',
+      inUse: true,
+    };
+
+    it('marks an active charger in use', async () => {
+      renderList([charger]);
+      expect(screen.queryByText('In use')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Mark in use' }));
+      expect(actions.onSetInUse).toHaveBeenCalledWith('c1', true);
+    });
+
+    it('shows a marked instance as in use and marks it free', async () => {
+      renderList([colosseum]);
+      expect(screen.getByText('In use')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Mark free' }));
+      expect(actions.onSetInUse).toHaveBeenCalledWith('k1', false);
+    });
+
+    it('marks only the marked instance among several', () => {
+      renderList([charger, { ...charger, id: 'c2', inUse: true }]);
+      const items = within(screen.getByRole('list', { name: 'RW32' })).getAllByRole('listitem');
+      expect(items[0]).not.toHaveTextContent('In use');
+      expect(within(items[0]).getByRole('button', { name: 'Mark in use' })).toBeInTheDocument();
+      expect(items[1]).toHaveTextContent('In use');
+      expect(within(items[1]).getByRole('button', { name: 'Mark free' })).toBeInTheDocument();
+    });
+
+    it('offers no mark on a part', () => {
+      renderList([base]);
+      expect(screen.queryByRole('button', { name: 'Mark in use' })).toBeNull();
+    });
+
+    it('offers no mark on a retired instance', () => {
+      renderList([{ ...charger, status: 'retired' }]);
+      expect(screen.queryByRole('button', { name: /Mark (in use|free)/ })).toBeNull();
+    });
+
+    it('offers no mark on an item the catalog does not know', () => {
+      renderList([{ ...charger, itemId: 'sticker:ghost' }]);
+      expect(screen.queryByRole('button', { name: 'Mark in use' })).toBeNull();
+    });
+
+    it('still deletes a marked instance after confirmation', async () => {
+      renderList([colosseum]);
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      expect(actions.onDelete).toHaveBeenCalledWith('k1');
+    });
   });
 });
