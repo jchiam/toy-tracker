@@ -1,6 +1,6 @@
 import { itemVariantLabel, resolveItem, type CatalogItem } from './catalog';
 import { ACCESSORY_KINDS, SLOTS, type AccessoryKind, type Slot } from './types';
-import type { Instance, Purchase } from './inventory-types';
+import type { Instance, PackOpening, Purchase } from './inventory-types';
 
 export interface StatusCounts {
   active: number;
@@ -131,4 +131,41 @@ export function sortPurchases(purchases: Purchase[]): Purchase[] {
   return [...purchases].sort(
     (a, b) => b.acquiredAt.localeCompare(a.acquiredAt) || b.createdAt.localeCompare(a.createdAt),
   );
+}
+
+export interface PackCounts {
+  packs: number;
+  opened: number;
+  sealed: number;
+}
+
+/** How many of a purchase's packs are opened and how many are still sealed. */
+export function packCounts(purchase: Purchase, openings: PackOpening[]): PackCounts {
+  const opened = openings.filter((o) => o.purchaseId === purchase.id).length;
+  return { packs: purchase.quantity, opened, sealed: Math.max(0, purchase.quantity - opened) };
+}
+
+/** A purchase's openings, oldest first. */
+export function purchaseOpenings(purchase: Purchase, openings: PackOpening[]): PackOpening[] {
+  return openings
+    .filter((o) => o.purchaseId === purchase.id)
+    .sort((a, b) => a.openedAt.localeCompare(b.openedAt) || a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
+ * The distinct holders of an opening's instances, in instance order: while any
+ * exist the opening cannot be undone. `claims` maps instance id to its holder.
+ */
+export function openingHolders<T>(
+  opening: PackOpening,
+  instances: Instance[],
+  claims: Map<string, T> | undefined,
+): T[] {
+  const holders = instances
+    .filter((i) => i.openingId === opening.id)
+    .flatMap((i) => {
+      const holder = claims?.get(i.id);
+      return holder === undefined ? [] : [holder];
+    });
+  return [...new Set(holders)];
 }

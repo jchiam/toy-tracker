@@ -114,6 +114,14 @@ describe('PartCatalog', () => {
     expect(within(block!).getByText('Horn')).toHaveClass('br-part-subtitle');
   });
 
+  it('shows P32 and P36 with their provisional subtitle', () => {
+    renderParts('tire');
+    for (const name of ['P32', 'P36']) {
+      const card = screen.getByRole('heading', { name }).closest('li')!;
+      expect(card.querySelector('.br-part-subtitle')).toHaveTextContent('Plate');
+    }
+  });
+
   it('shows no subtitle for a part without one', () => {
     renderParts('cowl');
     const card = screen.getByRole('heading', { name: 'Storm Falcon' }).closest('li')!;
@@ -127,11 +135,30 @@ describe('PartCatalog', () => {
       within(sources)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['BR-02 Lash Stallion × 4', 'BR-05 Lash Stallion × 4', 'BR-07 Falcon Kit × 4']);
+    ).toEqual([
+      'BR-02 Lash Stallion × 4',
+      'BR-05 Lash Stallion × 4',
+      'BR-07 Falcon Kit × 4',
+      'BR-14 Random Tire Collection Vol.1 · Set 3 × 4',
+      'BR-14 Random Tire Collection Vol.1 · Set 6 × 4',
+    ]);
     expect(within(sources).getByRole('link', { name: 'BR-07 Falcon Kit' })).toHaveAttribute(
       'href',
       '/baraba-ride/catalog/products/BR-07',
     );
+    expect(
+      within(sources).getByRole('link', { name: 'BR-14 Random Tire Collection Vol.1 · Set 6' }),
+    ).toHaveAttribute('href', '/baraba-ride/catalog/products/BR-14');
+  });
+
+  it('shows each booster pack set as its own variant, after earlier products', () => {
+    renderParts('tire');
+    const strip = (name: string) =>
+      within(screen.getByRole('list', { name: `${name} variants` }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent);
+    expect(strip('LW32').slice(-2)).toEqual(['BlueBR-14/2', 'YellowBR-14/5']);
+    expect(strip('P36')).toEqual(['PurpleBR-14/1']);
   });
 
   it('notes parts that no product mapping references', () => {

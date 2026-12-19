@@ -1,5 +1,5 @@
 /**
- * Fails while a released, part-bearing Baraba Ride product has no part mapping,
+ * Fails while a released, part-bearing Baraba Ride product or booster pack has no mapping,
  * as of today (UTC). Run with `npm run check:br-releases` — by the weekly
  * update-br-data.yml workflow and by CI on its `chore/update-br-data-` branches,
  * never by the unit suite: the result changes as release dates pass.
@@ -35,4 +35,4 @@ if (pending.length > 0) {
   console.error(report);
   process.exit(1);
 }
-console.log(`Every released part-bearing product has a part mapping as of ${asOf}.`);
+console.log(`Every released part-bearing product and booster pack has a mapping as of ${asOf}.`);

@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useBrInventory } from './useBrInventory';
 import * as inventory from '@/services/br/inventory';
-import type { Instance, Purchase } from '@/lib/br/inventory-types';
+import type { Instance, PackOpening, Purchase } from '@/lib/br/inventory-types';
 
 vi.mock('@/services/br/inventory', () => ({
   listPurchases: vi.fn(),
   listInstances: vi.fn(),
+  listPackOpenings: vi.fn(),
   recordPurchase: vi.fn(),
   addInstances: vi.fn(),
   setInstanceStatus: vi.fn(),
@@ -14,16 +15,22 @@ vi.mock('@/services/br/inventory', () => ({
   updateInstanceNote: vi.fn(),
   deleteInstance: vi.fn(),
   deletePurchase: vi.fn(),
+  openPack: vi.fn(),
+  undoPackOpening: vi.fn(),
 }));
 
 const listPurchases = vi.mocked(inventory.listPurchases);
 const listInstances = vi.mocked(inventory.listInstances);
 const recordPurchase = vi.mocked(inventory.recordPurchase);
+const listPackOpenings = vi.mocked(inventory.listPackOpenings);
+const openPack = vi.mocked(inventory.openPack);
+const undoPackOpening = vi.mocked(inventory.undoPackOpening);
 
 const purchase: Purchase = {
   id: 'p1',
   profileId: 'u',
   productCode: 'BR-01',
+  quantity: 1,
   acquiredAt: '2026-10-01',
   note: '',
   createdAt: '2026-10-01T00:00:00Z',
@@ -34,6 +41,7 @@ const instance: Instance = {
   itemId: 'tire:rw32',
   variantProductCode: 'BR-01',
   purchaseId: 'p1',
+  openingId: null,
   status: 'active',
   inUse: false,
   condition: null,
@@ -44,6 +52,7 @@ const instance: Instance = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  listPackOpenings.mockResolvedValue([]);
 });
 
 describe('useBrInventory', () => {
@@ -153,5 +162,33 @@ describe('useBrInventory', () => {
     expect(result.current.error).toBe('Could not record purchase: nope');
     expect(result.current.instances).toEqual([instance]);
     expect(listInstances).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads pack openings, and refetches after opening a pack and undoing it', async () => {
+    const opening: PackOpening = {
+      id: 'o1',
+      profileId: 'u',
+      purchaseId: 'p1',
+      variantSource: 'BR-14/3',
+      openedAt: '2026-12-19',
+      createdAt: '2026-12-19T00:00:00Z',
+    };
+    listPurchases.mockResolvedValue([purchase]);
+    listInstances.mockResolvedValue([]);
+    listPackOpenings.mockResolvedValueOnce([]).mockResolvedValue([opening]);
+    openPack.mockResolvedValue('o1');
+    undoPackOpening.mockResolvedValue();
+
+    const { result } = renderHook(() => useBrInventory('u'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.openings).toEqual([]);
+
+    await act(() => result.current.actions.openPack({ id: 'p1', productCode: 'BR-14' }, '3'));
+    expect(openPack).toHaveBeenCalledWith({ id: 'p1', productCode: 'BR-14' }, '3');
+    expect(result.current.openings).toEqual([opening]);
+
+    await act(() => result.current.actions.undoPackOpening('o1'));
+    expect(undoPackOpening).toHaveBeenCalledWith('o1');
+    expect(listPackOpenings).toHaveBeenCalledTimes(3);
   });
 });

@@ -64,7 +64,7 @@ describe('PlanPartPicker', () => {
 
   it('offers every tire for a wheel, left and right alike', () => {
     const { dialog } = renderPicker({ slot: 'tire' });
-    expect(partNames(dialog)).toEqual(['RW32', 'LW32', 'H36', 'C36', 'B32']);
+    expect(partNames(dialog)).toEqual(['RW32', 'LW32', 'H36', 'C36', 'B32', 'P32', 'P36']);
   });
 
   it('never offers an accessory', () => {
@@ -95,7 +95,24 @@ describe('PlanPartPicker', () => {
       'Blue · BR-021 free',
       'White · BR-050 free',
       'Silver · BR-071 free',
+      'Green · BR-14/30 free',
+      'Pink · BR-14/60 free',
     ]);
+  });
+
+  it('offers a booster pack set as a variant, counting only that set’s free tires', async () => {
+    const { dialog, onChoose } = renderPicker({
+      instances: [
+        makeInstance({ itemId: 'tire:h36', variantProductCode: 'BR-14/6' }),
+        makeInstance({ itemId: 'tire:h36', variantProductCode: 'BR-14/3' }),
+        makeInstance({ itemId: 'tire:h36', variantProductCode: 'BR-14/6' }),
+      ],
+    });
+    const h36 = within(dialog.getByRole('region', { name: 'H36' }));
+    const pink = h36.getByRole('button', { name: /Pink · BR-14\/6/ });
+    expect(pink).toHaveTextContent('2 free');
+    await userEvent.click(pink);
+    expect(onChoose).toHaveBeenCalledWith('tire:h36', 'BR-14/6');
   });
 
   it('lets the user choose a part they do not own', async () => {

@@ -117,12 +117,29 @@ export interface ProductAccessoryQuantity {
   remarks?: string;
 }
 
+/**
+ * One of the fixed contents a blind booster pack can hold; each pack holds
+ * exactly one. Shown to the user as a "set", as the box calls it (`6種`).
+ */
+export interface ProductAssortment {
+  /** Digits only, e.g. `"3"`, in the official lineup order. Frozen: stored instances name it. */
+  id: string;
+  /** Short English colour label of the set, read from the official shot. */
+  color: string;
+  /** Free-text note about the set, e.g. that it is the rare one. Display only. */
+  remarks?: string;
+  parts: ProductPartQuantity[];
+}
+
 /** Which named parts and accessories ship in one product. Hand-curated. */
 export interface ProductParts {
   productCode: string;
+  /** Fixed contents. Empty for a booster pack, whose contents are its assortments. */
   parts: ProductPartQuantity[];
   /** Trackable non-part contents. Printed contents with no line here are not tracked. */
   accessories?: ProductAccessoryQuantity[];
+  /** A booster pack's possible contents; each pack holds one. Only on a booster pack. */
+  assortments?: ProductAssortment[];
   /** Where this mapping was confirmed from. */
   source: string;
 }

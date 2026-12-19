@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { Build } from '@/lib/br/build-types';
 import type { Instance, Purchase } from '@/lib/br/inventory-types';
 import type { Product } from '@/lib/br/types';
-import { PRODUCTS, resolveItem } from '@/lib/br/catalog';
+import { PRODUCTS, resolveItem, variantSourceLabel } from '@/lib/br/catalog';
 import { takesInUseMark } from '@/lib/br/inventory';
 import { formatDate } from '@/lib/br/labels';
 import { brRoutes } from '@/lib/br/routes';
@@ -33,9 +33,9 @@ const NO_CLAIMS = new Map<string, Build>();
 type Pending = { id: string; kind: 'retire' | 'delete' } | null;
 
 function sourceLabel(instance: Instance, products: Product[]): string {
-  if (!instance.variantProductCode) return 'Unknown source';
-  const product = products.find((p) => p.code === instance.variantProductCode);
-  return product ? `${product.code} ${product.nameEn}` : instance.variantProductCode;
+  return instance.variantProductCode
+    ? variantSourceLabel(instance.variantProductCode, products)
+    : 'Unknown source';
 }
 
 /** Expandable list of instances with retire, reactivate and delete, each confirmed in place. */

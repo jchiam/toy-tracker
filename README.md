@@ -7,7 +7,7 @@ A toy collection and custom-build tracker. First tracked line: Baraba Ride (Band
 The tracker lives under `/baraba-ride/` in three segments:
 
 - **Catalog** — every product (`/catalog`, `/catalog/products/BR-01`) and every part by slot (`/catalog/parts`), with official shots and per-product part variants. The catalog is static JSON in `src/data/br/`.
-- **Inventory** — your purchases (`/inventory/purchases`) and the physical items they hold (`/inventory`). Recording a purchase expands the product's contents into one instance per item; items split into colour / add-on variant rows, and accessories (chargers, colosseums) can be marked in use. Retiring an item flips its status rather than deleting it; an item a build holds can be neither retired nor deleted.
+- **Inventory** — your purchases (`/inventory/purchases`) and the physical items they hold (`/inventory`). Recording a purchase expands the product's contents into one instance per item; a booster pack (BR-14) is recorded as a number of sealed packs, each opened later as the set it held; items split into colour / add-on variant rows, and accessories (chargers, colosseums) can be marked in use. Retiring an item flips its status rather than deleting it; an item a build holds can be neither retired nor deleted.
 - **Builds** — named machines (`/builds`, `/builds/<id>`) that are a plan or built. A plan wishes for parts (optionally a specific variant) and is checked against your free parts; marking it built claims inventory instances, and taking it apart releases them.
 
 The whole tracker sits behind Google sign-in; inventory and builds are per-user Supabase data, the catalog is shared.

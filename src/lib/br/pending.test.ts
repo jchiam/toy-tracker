@@ -5,10 +5,10 @@ import type { Product, ProductParts } from './types';
 
 const byCode = (code: string) => PRODUCTS.find((p) => p.code === code)!;
 
-// The committed mapping as it stood before BR-11 to BR-13 were curated, so these
+// The committed mapping as it stood before BR-11 to BR-14 were curated, so these
 // tests keep exercising unmapped releases once the real data maps them.
 const LAUNCH_ONLY = PRODUCT_PARTS.filter(
-  (e) => !['BR-11', 'BR-12', 'BR-13'].includes(e.productCode),
+  (e) => !['BR-11', 'BR-12', 'BR-13', 'BR-14'].includes(e.productCode),
 );
 // Parts first curated for those products, so a guessed id is still new here.
 const LAUNCH_PARTS = PARTS.filter(
@@ -37,9 +37,22 @@ describe('pendingMappings', () => {
     expect(codes('2026-12-26')).toContain('BR-15');
   });
 
-  it('never lists a booster pack or a tool', () => {
-    expect(codes('2099-01-01')).not.toContain('BR-14');
+  it('never lists a tool', () => {
     expect(codes('2099-01-01')).not.toContain('BR-10');
+  });
+
+  it('lists a released booster pack with no mapping', () => {
+    expect(codes('2026-12-13')).toContain('BR-14');
+  });
+
+  it('does not list a booster pack mapped with its sets', () => {
+    const mapped: ProductParts[] = [
+      ...LAUNCH_ONLY,
+      { productCode: 'BR-14', parts: [], assortments: [], source: 'test' },
+    ];
+    expect(pendingMappings(PRODUCTS, mapped, '2026-12-13').map((p) => p.code)).not.toContain(
+      'BR-14',
+    );
   });
 
   it('does not list a mapped product', () => {
@@ -50,6 +63,18 @@ describe('pendingMappings', () => {
 describe('draftSkeleton', () => {
   const draft = (code: string, productParts: ProductParts[] = LAUNCH_ONLY) =>
     draftSkeleton(byCode(code), PRODUCTS, productParts, LAUNCH_PARTS);
+
+  it('drafts a booster pack as one set from its printed contents', () => {
+    expect(draft('BR-14')).toEqual({
+      product: byCode('BR-14'),
+      shape: 'printed',
+      lines: [{ position: 'tire', quantity: 4, id: null, status: 'unknown' }],
+      perAssortment: true,
+    });
+    expect(renderPendingReport([draft('BR-14')], '2026-12-13')).toContain(
+      'these positions describe one set',
+    );
+  });
 
   it('drafts a body-only starter set from the shape every mapped starter set shares', () => {
     expect(draft('BR-11')).toEqual({

@@ -220,10 +220,16 @@ describe('validateCatalog', () => {
       ]);
     });
 
-    it('reports neither a tool nor a booster pack', () => {
+    it('does not report a tool', () => {
+      const result = validateCatalog(products, parts, mapping);
+      expect(result.unmapped).toEqual([]);
+      expect(result.unpublished).toEqual([]);
+    });
+
+    it('reports an unmapped booster pack as unmapped, never as unpublished', () => {
       const pack = product('BR-14', { tire: 4, sticker: 1 }, { type: 'booster-pack', style: null });
       const result = validateCatalog([...products, pack], parts, mapping);
-      expect(result.unmapped).toEqual([]);
+      expect(result.unmapped).toEqual(['BR-14']);
       expect(result.unpublished).toEqual([]);
     });
   });
@@ -473,5 +479,119 @@ describe('committed catalog data', () => {
     for (let n = 1; n <= 10; n++) {
       expect(codes).toContain(`BR-${String(n).padStart(2, '0')}`);
     }
+  });
+});
+
+describe('validateCatalog booster pack sets', () => {
+  const pack = product('BR-14', { tire: 4, sticker: 1 }, { type: 'booster-pack', style: null });
+  const packParts: Part[] = [
+    ...parts,
+    { id: 'tire:p32', slot: 'tire', nameEn: 'P32', nameJa: 'P32' },
+    { id: 'tire:p36', slot: 'tire', nameEn: 'P36', nameJa: 'P36' },
+  ];
+  const crop = { shot: 1, crop: { x: 0, y: 0, w: 100, h: 100 } };
+  const set = (id: string, color: string, lines: [string, number][]) => ({
+    id,
+    color,
+    parts: lines.map(([partId, quantity]) => ({
+      partId,
+      quantity,
+      variant: { color, image: crop },
+    })),
+  });
+  const packEntry = (
+    assortments: ProductParts['assortments'],
+    extra: Partial<ProductParts> = {},
+  ) => ({
+    productCode: 'BR-14',
+    parts: [],
+    assortments,
+    source: 'test',
+    ...extra,
+  });
+  const run = (entry: ProductParts) =>
+    validateCatalog([...products, pack], packParts, [...mapping, entry], accessories);
+
+  it('accepts sets that each match the printed contents, sharing a tire across sets', () => {
+    const result = run(
+      packEntry([
+        set('1', 'Purple', [
+          ['tire:p32', 2],
+          ['tire:p36', 2],
+        ]),
+        set('3', 'Green', [['tire:h36', 4]]),
+        set('6', 'Pink', [['tire:h36', 4]]),
+      ]),
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.unmapped).toEqual([]);
+    expect(result.missingImages.filter((m) => m.startsWith('BR-14'))).toEqual([]);
+  });
+
+  it('rejects a set whose tire count differs from the box', () => {
+    expect(run(packEntry([set('2', 'Blue', [['tire:h36', 2]])])).errors).toEqual([
+      'BR-14 set 2 maps 2 tire part(s) but the box contains 4',
+    ]);
+  });
+
+  it('rejects an item listed twice in one set', () => {
+    expect(
+      run(
+        packEntry([
+          set('3', 'Green', [
+            ['tire:h36', 2],
+            ['tire:h36', 2],
+          ]),
+        ]),
+      ).errors,
+    ).toEqual(['BR-14 set 3 lists "tire:h36" on more than one line']);
+  });
+
+  it('rejects a duplicate or malformed set id and a missing colour', () => {
+    expect(
+      run(
+        packEntry([
+          set('3', 'Green', [['tire:h36', 4]]),
+          set('3', 'Pink', [['tire:h36', 4]]),
+          set('x', 'Red', [['tire:h36', 4]]),
+          set('4', ' ', [['tire:h36', 4]]),
+        ]),
+      ).errors,
+    ).toEqual([
+      'BR-14 lists set id "3" more than once',
+      'BR-14 has a set with invalid id "x"',
+      'BR-14 set 4 has no colour',
+    ]);
+  });
+
+  it('rejects a pack with no sets, or with parts outside its sets', () => {
+    expect(run(packEntry([])).errors).toEqual([
+      'BR-14 is a booster pack, so its mapping must list at least one set',
+    ]);
+    expect(
+      run(
+        packEntry([set('3', 'Green', [['tire:h36', 4]])], {
+          parts: [{ partId: 'tire:h36', quantity: 4 }],
+        }),
+      ).errors,
+    ).toEqual(['BR-14 is a booster pack, so its mapping must list its contents in sets only']);
+  });
+
+  it('rejects sets on a product that is not a booster pack', () => {
+    const errors = validateCatalog(
+      products,
+      parts,
+      [{ ...mapping[0], assortments: [set('1', 'Red', [['tire:h36', 4]])] }],
+      accessories,
+    ).errors;
+    expect(errors).toContain('BR-01 is not a booster pack, so its mapping cannot list sets');
+  });
+
+  it('checks set variant crops against the shot', () => {
+    const bad = set('3', 'Green', [['tire:h36', 4]]);
+    bad.parts[0].variant.image = { shot: 1, crop: { x: 1450, y: 0, w: 100, h: 100 } };
+    expect(run(packEntry([bad])).errors).toEqual([
+      'BR-14 set 3 "tire:h36" variant crop is not inside the 1500px shot',
+    ]);
   });
 });

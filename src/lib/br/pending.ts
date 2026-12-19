@@ -7,7 +7,7 @@
  */
 import type { Part, Product, ProductParts, ProductType, Slot } from './types';
 // The extension lets the data pipeline, which runs this file on plain Node, resolve it.
-import { isPartBearing } from './contents.ts';
+import { hasRandomContents, isPartBearing } from './contents.ts';
 
 const PART_SLOTS: Slot[] = ['cowl', 'bumper', 'tire', 'chassis'];
 
@@ -26,14 +26,20 @@ const TYPE_NAMES: Record<ProductType, string> = {
   tool: 'tool',
 };
 
-/** Part-bearing products released on or before `asOf` (`YYYY-MM-DD`) with no mapping, by code. */
+/**
+ * Part-bearing products and booster packs released on or before `asOf`
+ * (`YYYY-MM-DD`) with no mapping, by code.
+ */
 export function pendingMappings(
   products: Product[],
   productParts: ProductParts[],
   asOf: string,
 ): Product[] {
   const mapped = new Set(productParts.map((e) => e.productCode));
-  return products.filter((p) => isPartBearing(p) && p.releaseDate <= asOf && !mapped.has(p.code));
+  return products.filter(
+    (p) =>
+      (isPartBearing(p) || hasRandomContents(p)) && p.releaseDate <= asOf && !mapped.has(p.code),
+  );
 }
 
 /**
@@ -58,6 +64,8 @@ export interface Skeleton {
   /** Where the positions came from. `none`: nothing to go on. */
   shape: 'printed' | 'type' | 'none';
   lines: SkeletonLine[];
+  /** A booster pack: the lines describe one set, and every set needs its own entry. */
+  perAssortment?: true;
 }
 
 interface Shape {
@@ -117,7 +125,8 @@ export function draftSkeleton(
   const shape = typeShape(product.type, products, productParts, parts);
   const printed = PART_SLOTS.some((slot) => (product.contents[slot] ?? 0) > 0);
   const slots = printed ? product.contents : shape?.slots;
-  if (!slots) return { product, shape: 'none', lines: [] };
+  const perAssortment = hasRandomContents(product) ? { perAssortment: true as const } : {};
+  if (!slots) return { product, shape: 'none', lines: [], ...perAssortment };
 
   const partIds = new Set(parts.map((p) => p.id));
   const lines = PART_SLOTS.flatMap((slot): SkeletonLine[] => {
@@ -132,7 +141,7 @@ export function draftSkeleton(
   for (const { accessoryId, quantity } of shape?.accessories ?? []) {
     lines.push({ position: 'accessory', quantity, id: accessoryId, status: 'guess' });
   }
-  return { product, shape: printed ? 'printed' : 'type', lines };
+  return { product, shape: printed ? 'printed' : 'type', lines, ...perAssortment };
 }
 
 const SHAPE_NOTES: Record<Skeleton['shape'], (type: string) => string> = {
@@ -141,6 +150,9 @@ const SHAPE_NOTES: Record<Skeleton['shape'], (type: string) => string> = {
   none: (type) =>
     `Contents unknown: the page prints no part slots and no mapped ${type} establishes a shape.`,
 };
+
+const PER_ASSORTMENT_NOTE =
+  'Each pack holds one of several sets: these positions describe one set. Map every set as its own entry under `assortments`, with ids in the official lineup order.';
 
 function itemCell(line: SkeletonLine): string {
   if (!line.id) return 'unknown';
@@ -154,11 +166,12 @@ function itemCell(line: SkeletonLine): string {
  */
 export function renderPendingReport(skeletons: Skeleton[], asOf: string): string {
   if (skeletons.length === 0) return '';
-  const sections = skeletons.map(({ product, shape, lines }) => {
+  const sections = skeletons.map(({ product, shape, lines, perAssortment }) => {
     const head = [
       `### ${product.code} ${product.nameEn}`,
       '',
       `Released ${product.releaseDate} · [official page](${product.sourceUrl}). ${SHAPE_NOTES[shape](TYPE_NAMES[product.type])}`,
+      ...(perAssortment ? ['', PER_ASSORTMENT_NOTE] : []),
     ];
     if (lines.length === 0) return head.join('\n');
     const rows = lines.map(

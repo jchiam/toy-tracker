@@ -11,6 +11,7 @@ const purchase: Purchase = {
   id: 'p1',
   profileId: 'u',
   productCode: 'BR-01',
+  quantity: 1,
   acquiredAt: '2026-10-01',
   note: '',
   createdAt: '2026-10-01T00:00:00Z',
@@ -22,6 +23,7 @@ const base: Instance = {
   itemId: 'tire:rw32',
   variantProductCode: 'BR-01',
   purchaseId: 'p1',
+  openingId: null,
   status: 'active',
   inUse: false,
   condition: null,
@@ -47,6 +49,13 @@ function renderList(instances: Instance[]) {
 }
 
 describe('InstanceList', () => {
+  it('names a booster pack instance’s source with its set', () => {
+    renderList([{ ...base, itemId: 'tire:h36', variantProductCode: 'BR-14/3' }]);
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'BR-14 Random Tire Collection Vol.1 · Set 3',
+    );
+  });
+
   it('shows source product, purchase date, status and note', () => {
     renderList([
       base,

@@ -1,6 +1,12 @@
 import { Link } from 'react-router';
 import type { Part, Product, ProductParts, Slot } from '@/lib/br/types';
-import { findPartSources, findPartVariants, slotsWithParts, variantShot } from '@/lib/br/catalog';
+import {
+  findPartSources,
+  findPartVariants,
+  slotsWithParts,
+  variantShot,
+  variantSourceKey,
+} from '@/lib/br/catalog';
 import { SLOT_HEADINGS, SLOT_LABELS } from '@/lib/br/labels';
 import { brRoutes } from '@/lib/br/routes';
 import { getVariantImageUrl } from '@/lib/imagekit';
@@ -39,11 +45,13 @@ export function PartCatalog({ parts, products, productParts, slot }: PartCatalog
           {slotParts.map((part) => {
             const sources = findPartSources(part.id, products, productParts);
             const variants = findPartVariants(part.id, products, productParts).map(
-              ({ product, variant }) => {
+              ({ product, variant, assortment }) => {
                 const shot = variantShot(product, variant);
                 return {
                   product,
                   variant,
+                  // `BR-14/3` for a booster pack set, else the product code.
+                  source: variantSourceKey(product.code, assortment?.id),
                   src: shot && getVariantImageUrl(shot.path, shot.crop),
                 };
               },
@@ -67,8 +75,8 @@ export function PartCatalog({ parts, products, productParts, slot }: PartCatalog
                 </div>
                 {variants.length > 0 && (
                   <ul className="br-variant-strip" aria-label={`${part.nameEn} variants`}>
-                    {variants.map(({ product, variant, src }) => (
-                      <li key={product.code}>
+                    {variants.map(({ product, variant, source, src }) => (
+                      <li key={source}>
                         <Link to={brRoutes.product(product.code)} className="br-variant">
                           <CatalogImage
                             className="br-variant-image"
@@ -76,7 +84,7 @@ export function PartCatalog({ parts, products, productParts, slot }: PartCatalog
                             alt={`${part.nameEn}, ${variant.color}`}
                           />
                           <span className="br-variant-color">{variant.color}</span>
-                          <span className="br-code">{product.code}</span>
+                          <span className="br-code">{source}</span>
                         </Link>
                       </li>
                     ))}
@@ -86,10 +94,11 @@ export function PartCatalog({ parts, products, productParts, slot }: PartCatalog
                   <p className="br-unknown">Source product unknown</p>
                 ) : (
                   <ul className="br-list br-source-list" aria-label={`${part.nameEn} found in`}>
-                    {sources.map(({ product, quantity }) => (
-                      <li key={product.code}>
+                    {sources.map(({ product, quantity, assortment }) => (
+                      <li key={variantSourceKey(product.code, assortment?.id)}>
                         <Link to={brRoutes.product(product.code)}>
                           {product.code} {product.nameEn}
+                          {assortment && ` · Set ${assortment.id}`}
                         </Link>{' '}
                         × {quantity}
                       </li>

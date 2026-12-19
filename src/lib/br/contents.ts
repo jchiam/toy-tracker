@@ -26,3 +26,11 @@ export function isPartBearing(product: Product): boolean {
 export function hasUnpublishedContents(product: Product): boolean {
   return isPartBearing(product) && !PART_SLOTS.some((slot) => (product.contents[slot] ?? 0) > 0);
 }
+
+/**
+ * A product whose every pack holds one of several fixed assortments, chosen at
+ * random: a booster pack. Mapped by its assortments, never by fixed parts.
+ */
+export function hasRandomContents(product: Product): boolean {
+  return product.type === 'booster-pack';
+}

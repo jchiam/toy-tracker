@@ -1,11 +1,17 @@
-import { PARTS, PRODUCTS, findPartVariants, variantShot } from '@/lib/br/catalog';
+import {
+  PARTS,
+  findPartVariants,
+  variantShot,
+  variantSourceKey,
+  variantSourceLabel,
+} from '@/lib/br/catalog';
 import { getVariantImageUrl } from '@/lib/imagekit';
 import type { Instance } from '@/lib/br/inventory-types';
 
 export interface PartDisplay {
   /** Part name, or the raw id when the catalog no longer knows it. */
   name: string;
-  /** `Red · BR-01` for a named variant, else `Any variant`. */
+  /** `Red · BR-01` (or `Pink · BR-14/6`) for a named variant, else `Any variant`. */
   variantLabel: string;
   /** Variant image, or the part's first variant image when none is named. */
   imageUrl: string | null;
@@ -15,7 +21,9 @@ export interface PartDisplay {
 export function describePart(itemId: string, variantProductCode: string | null): PartDisplay {
   const part = PARTS.find((p) => p.id === itemId);
   const variants = findPartVariants(itemId);
-  const named = variants.find((v) => v.product.code === variantProductCode);
+  const named = variants.find(
+    (v) => variantSourceKey(v.product.code, v.assortment?.id) === variantProductCode,
+  );
   const pictured = named ?? variants[0];
   const shot = pictured && variantShot(pictured.product, pictured.variant);
   return {
@@ -29,11 +37,14 @@ export function describePart(itemId: string, variantProductCode: string | null):
   };
 }
 
-/** The product an instance came from, as `BR-01 Storm Falcon`, or `Unknown source`. */
+/**
+ * Where an instance came from, as `BR-01 Storm Falcon` or
+ * `BR-14 Random Tire Collection Vol.1 · Set 3`, or `Unknown source`.
+ */
 export function instanceSourceLabel(instance: Instance): string {
-  if (!instance.variantProductCode) return 'Unknown source';
-  const product = PRODUCTS.find((p) => p.code === instance.variantProductCode);
-  return product ? `${product.code} ${product.nameEn}` : instance.variantProductCode;
+  return instance.variantProductCode
+    ? variantSourceLabel(instance.variantProductCode)
+    : 'Unknown source';
 }
 
 /** One instance as a choice: its part, source and note. */

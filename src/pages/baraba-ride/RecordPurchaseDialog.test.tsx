@@ -25,12 +25,13 @@ describe('RecordPurchaseDialog', () => {
       .map((option) => option.textContent);
     expect(options[0]).toBe('BR-01 Storm Falcon');
     expect(options).toContain('BR-10 Fold Colosseum');
-    expect(options.slice(-3)).toEqual([
+    expect(options.slice(-4)).toEqual([
       'BR-11 Abyss Shark',
       'BR-12 DX Starter Set',
       'BR-13 Iron Crust',
+      'BR-14 Random Tire Collection Vol.1',
     ]);
-    expect(options).toHaveLength(13);
+    expect(options).toHaveLength(14);
   });
 
   it('does not offer a product with no mapping', () => {
@@ -82,6 +83,24 @@ describe('RecordPurchaseDialog', () => {
     const { dialog, onSubmit, onClose } = renderDialog();
     await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('asks for packs only for a booster pack, and submits the count', async () => {
+    const { dialog, onSubmit, onClose } = renderDialog();
+    expect(dialog.queryByLabelText('Packs')).toBeNull();
+    await userEvent.selectOptions(dialog.getByLabelText('Product'), 'BR-14');
+    const packs = dialog.getByLabelText('Packs');
+    expect(packs).toHaveValue(1);
+    await userEvent.clear(packs);
+    await userEvent.type(packs, '12');
+    await userEvent.click(dialog.getByRole('button', { name: 'Record purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      productCode: 'BR-14',
+      acquiredAt: todayIso(),
+      note: '',
+      packs: 12,
+    });
     expect(onClose).toHaveBeenCalled();
   });
 });

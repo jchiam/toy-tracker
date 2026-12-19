@@ -6,9 +6,12 @@ import {
   groupInstancesByItem,
   sortPurchases,
   takesInUseMark,
+  openingHolders,
+  packCounts,
+  purchaseOpenings,
 } from './inventory';
 import { resolveItem, type CatalogItem } from './catalog';
-import type { Instance, InstanceStatus, Purchase } from './inventory-types';
+import type { Instance, InstanceStatus, Purchase, PackOpening } from './inventory-types';
 
 let seq = 0;
 const instance = (itemId: string, status: InstanceStatus = 'active'): Instance => ({
@@ -17,6 +20,7 @@ const instance = (itemId: string, status: InstanceStatus = 'active'): Instance =
   itemId,
   variantProductCode: null,
   purchaseId: null,
+  openingId: null,
   status,
   inUse: false,
   condition: null,
@@ -154,11 +158,27 @@ describe('groupByVariant', () => {
   });
 });
 
+describe('groupInstancesByItem with booster pack sets', () => {
+  it('splits a tire opened from two sets into one colour row per set', () => {
+    const from = (variantProductCode: string): Instance => ({
+      ...instance('tire:lw32'),
+      variantProductCode,
+    });
+    const sections = groupInstancesByItem([from('BR-14/2'), from('BR-14/5'), from('BR-14/2')]);
+    const lw32 = sections.flatMap((s) => s.groups).find((g) => g.itemId === 'tire:lw32')!;
+    expect(lw32.variants.map((v) => [v.label, v.instances.length])).toEqual([
+      ['Blue', 2],
+      ['Yellow', 1],
+    ]);
+  });
+});
+
 describe('sortPurchases', () => {
   const purchase = (id: string, acquiredAt: string, createdAt: string): Purchase => ({
     id,
     profileId: 'u',
     productCode: 'BR-01',
+    quantity: 1,
     acquiredAt,
     note: '',
     createdAt,
@@ -172,5 +192,52 @@ describe('sortPurchases', () => {
     ];
     expect(sortPurchases(input).map((p) => p.id)).toEqual(['new-late', 'new-early', 'old']);
     expect(input.map((p) => p.id)).toEqual(['old', 'new-early', 'new-late']);
+  });
+});
+
+describe('booster pack helpers', () => {
+  const purchase: Purchase = {
+    id: 'p1',
+    profileId: 'u',
+    productCode: 'BR-14',
+    quantity: 12,
+    acquiredAt: '2026-12-19',
+    note: '',
+    createdAt: '2026-12-19T00:00:00Z',
+  };
+  const opening = (id: string, purchaseId: string, openedAt: string): PackOpening => ({
+    id,
+    profileId: 'u',
+    purchaseId,
+    variantSource: 'BR-14/3',
+    openedAt,
+    createdAt: `${openedAt}T00:00:00Z`,
+  });
+  const openings = [
+    opening('o2', 'p1', '2026-12-21'),
+    opening('o1', 'p1', '2026-12-20'),
+    opening('o3', 'p1', '2026-12-22'),
+    opening('x1', 'p2', '2026-12-20'),
+  ];
+
+  it('counts packs, opened and sealed for one purchase only', () => {
+    expect(packCounts(purchase, openings)).toEqual({ packs: 12, opened: 3, sealed: 9 });
+  });
+
+  it('lists a purchase’s openings oldest first', () => {
+    expect(purchaseOpenings(purchase, openings).map((o) => o.id)).toEqual(['o1', 'o2', 'o3']);
+  });
+
+  it('names each distinct build holding an opening’s instances', () => {
+    const tires = ['a', 'b', 'c'].map((id) => ({ ...instance('tire:h36'), id, openingId: 'o1' }));
+    const other = { ...instance('tire:h36'), id: 'd', openingId: 'o2' };
+    const held = new Map([
+      ['a', 'Red Dash'],
+      ['b', 'Red Dash'],
+      ['c', 'Blue Spin'],
+      ['d', 'Elsewhere'],
+    ]);
+    expect(openingHolders(openings[1], [...tires, other], held)).toEqual(['Red Dash', 'Blue Spin']);
+    expect(openingHolders(openings[1], tires, undefined)).toEqual([]);
   });
 });

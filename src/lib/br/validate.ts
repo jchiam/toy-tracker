@@ -1,18 +1,93 @@
-import type { Accessory, CropBox, Part, Product, ProductParts, Slot } from './types';
+import type {
+  Accessory,
+  CropBox,
+  Part,
+  Product,
+  ProductPartQuantity,
+  ProductParts,
+  Slot,
+} from './types';
 // The extension lets the data pipeline, which runs this file on plain Node, resolve it.
-import { hasUnpublishedContents, isPartBearing } from './contents.ts';
+import { hasRandomContents, hasUnpublishedContents, isPartBearing } from './contents.ts';
 
 const PART_SLOTS: Slot[] = ['cowl', 'bumper', 'tire', 'chassis'];
 
 export interface CatalogValidation {
   /** Problems that make the curated data unusable. Empty when valid. */
   errors: string[];
-  /** Codes of part-bearing products that have no part mapping yet. */
+  /** Codes of part-bearing products and booster packs that have no mapping yet. */
   unmapped: string[];
   /** Codes of part-bearing products whose page prints no part slot (only a body label). */
   unpublished: string[];
   /** Mapping entries with no variant image, as `<product code> <part id>`. */
   missingImages: string[];
+}
+
+const ASSORTMENT_ID = /^[0-9]+$/;
+
+/**
+ * Checks part lines (a fixed mapping's, or one assortment's) and returns their
+ * per-slot quantities. `where` names the lines in messages, e.g. `BR-14 set 3`.
+ */
+function checkPartLines(
+  where: string,
+  lines: ProductPartQuantity[],
+  product: Product,
+  partsById: Map<string, Part>,
+  errors: string[],
+  missingImages: string[],
+): Map<Slot, number> {
+  const perSlot = new Map<Slot, number>();
+  for (const { partId, quantity, variant } of lines) {
+    const part = partsById.get(partId);
+    if (!part) {
+      errors.push(`${where} references unknown part "${partId}"`);
+      continue;
+    }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      errors.push(`${where} has invalid quantity ${quantity} for "${partId}"`);
+      continue;
+    }
+    perSlot.set(part.slot, (perSlot.get(part.slot) ?? 0) + quantity);
+
+    const image = variant?.image;
+    const shots = product.images.length;
+    if (!image) {
+      missingImages.push(`${where} ${partId}`);
+    } else if (!Number.isInteger(image.shot) || image.shot < 1 || image.shot > shots) {
+      errors.push(
+        `${where} "${partId}" variant uses shot ${image.shot} but the product has ${shots}`,
+      );
+    } else if (!isValidCrop(image.crop, product.shotSize)) {
+      errors.push(`${where} "${partId}" variant crop is not inside the ${product.shotSize}px shot`);
+    }
+  }
+  return perSlot;
+}
+
+/** Fails each part slot whose mapped quantity differs from the printed contents. */
+function checkSlotCounts(
+  where: string,
+  perSlot: Map<Slot, number>,
+  product: Product,
+  errors: string[],
+): void {
+  for (const slot of PART_SLOTS) {
+    const expected = product.contents[slot] ?? 0;
+    const actual = perSlot.get(slot) ?? 0;
+    if (actual !== expected) {
+      errors.push(`${where} maps ${actual} ${slot} part(s) but the box contains ${expected}`);
+    }
+  }
+}
+
+/** Fails an item listed on more than one line: colour is looked up by source and item. */
+function checkOneLinePerItem(where: string, items: string[], errors: string[]): void {
+  const listed = new Set<string>();
+  for (const item of items) {
+    if (listed.has(item)) errors.push(`${where} lists "${item}" on more than one line`);
+    listed.add(item);
+  }
 }
 
 function isValidCrop({ x, y, w, h }: CropBox, size: number): boolean {
@@ -77,46 +152,37 @@ export function validateCatalog(
     }
     mapped.add(entry.productCode);
 
-    const perSlot = new Map<Slot, number>();
+    if (hasRandomContents(product)) {
+      checkAssortments(entry, product, partsById, errors, missingImages);
+      continue;
+    }
+    if (entry.assortments !== undefined) {
+      errors.push(`${entry.productCode} is not a booster pack, so its mapping cannot list sets`);
+    }
+
     // Colour is looked up by product and item, so each item has one line per product.
-    const listed = new Set<string>();
+    checkOneLinePerItem(
+      entry.productCode,
+      [...entry.parts, ...(entry.accessories ?? [])].map((line) =>
+        'partId' in line ? line.partId : line.accessoryId,
+      ),
+      errors,
+    );
     for (const line of [...entry.parts, ...(entry.accessories ?? [])]) {
       const item = 'partId' in line ? line.partId : line.accessoryId;
-      if (listed.has(item)) {
-        errors.push(`${entry.productCode} lists "${item}" on more than one line`);
-      }
-      listed.add(item);
       if (line.remarks !== undefined && line.remarks.trim() === '') {
         errors.push(`${entry.productCode} "${item}" has empty remarks`);
       }
     }
 
-    for (const { partId, quantity, variant } of entry.parts) {
-      const part = partsById.get(partId);
-      if (!part) {
-        errors.push(`${entry.productCode} references unknown part "${partId}"`);
-        continue;
-      }
-      if (!Number.isInteger(quantity) || quantity < 1) {
-        errors.push(`${entry.productCode} has invalid quantity ${quantity} for "${partId}"`);
-        continue;
-      }
-      perSlot.set(part.slot, (perSlot.get(part.slot) ?? 0) + quantity);
-
-      const image = variant?.image;
-      const shots = product.images.length;
-      if (!image) {
-        missingImages.push(`${entry.productCode} ${partId}`);
-      } else if (!Number.isInteger(image.shot) || image.shot < 1 || image.shot > shots) {
-        errors.push(
-          `${entry.productCode} "${partId}" variant uses shot ${image.shot} but the product has ${shots}`,
-        );
-      } else if (!isValidCrop(image.crop, product.shotSize)) {
-        errors.push(
-          `${entry.productCode} "${partId}" variant crop is not inside the ${product.shotSize}px shot`,
-        );
-      }
-    }
+    const perSlot = checkPartLines(
+      entry.productCode,
+      entry.parts,
+      product,
+      partsById,
+      errors,
+      missingImages,
+    );
 
     for (const line of entry.accessories ?? []) {
       const { accessoryId, quantity } = line;
@@ -155,21 +221,63 @@ export function validateCatalog(
       }
       continue;
     }
-    for (const slot of PART_SLOTS) {
-      const expected = product.contents[slot] ?? 0;
-      const actual = perSlot.get(slot) ?? 0;
-      if (actual !== expected) {
-        errors.push(
-          `${entry.productCode} maps ${actual} ${slot} part(s) but the box contains ${expected}`,
-        );
-      }
-    }
+    checkSlotCounts(entry.productCode, perSlot, product, errors);
   }
 
   const unmapped = products
-    .filter((p) => isPartBearing(p) && !mapped.has(p.code))
+    .filter((p) => (isPartBearing(p) || hasRandomContents(p)) && !mapped.has(p.code))
     .map((p) => p.code);
   const unpublished = products.filter(hasUnpublishedContents).map((p) => p.code);
 
   return { errors, unmapped, unpublished, missingImages };
+}
+
+/**
+ * A booster pack is mapped by its assortments: one or more, each checked like
+ * a fixed mapping against the printed contents, and nothing outside them.
+ */
+function checkAssortments(
+  entry: ProductParts,
+  product: Product,
+  partsById: Map<string, Part>,
+  errors: string[],
+  missingImages: string[],
+): void {
+  const code = entry.productCode;
+  if (entry.parts.length > 0 || (entry.accessories ?? []).length > 0) {
+    errors.push(`${code} is a booster pack, so its mapping must list its contents in sets only`);
+  }
+  const assortments = entry.assortments ?? [];
+  if (assortments.length === 0) {
+    errors.push(`${code} is a booster pack, so its mapping must list at least one set`);
+  }
+  const ids = new Set<string>();
+  for (const assortment of assortments) {
+    const where = `${code} set ${assortment.id}`;
+    if (typeof assortment.id !== 'string' || !ASSORTMENT_ID.test(assortment.id)) {
+      errors.push(`${code} has a set with invalid id "${String(assortment.id)}"`);
+    } else if (ids.has(assortment.id)) {
+      errors.push(`${code} lists set id "${assortment.id}" more than once`);
+    }
+    ids.add(assortment.id);
+    if (typeof assortment.color !== 'string' || assortment.color.trim() === '') {
+      errors.push(`${where} has no colour`);
+    }
+    if (assortment.remarks !== undefined && assortment.remarks.trim() === '') {
+      errors.push(`${where} has empty remarks`);
+    }
+    const lines = Array.isArray(assortment.parts) ? assortment.parts : [];
+    checkOneLinePerItem(
+      where,
+      lines.map((l) => l.partId),
+      errors,
+    );
+    for (const line of lines) {
+      if (line.remarks !== undefined && line.remarks.trim() === '') {
+        errors.push(`${where} "${line.partId}" has empty remarks`);
+      }
+    }
+    const perSlot = checkPartLines(where, lines, product, partsById, errors, missingImages);
+    checkSlotCounts(where, perSlot, product, errors);
+  }
 }

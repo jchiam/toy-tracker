@@ -932,5 +932,193 @@
       }
     ],
     "source": "Official breakdown shot (shot 3) labels each part; fan compilation at kyoganken.sakura.ne.jp/baraba (updated 2026-10-31) agrees. The official page prints only 本体, so the box contents come from these. Bumper English name transliterated from フィドラーエッジ (a fiddler crab: the set is crab-themed)."
+  },
+  {
+    "productCode": "BR-14",
+    "parts": [],
+    "assortments": [
+      {
+        "id": "1",
+        "color": "Purple",
+        "remarks": "The rare set (レア), per the official lineup.",
+        "parts": [
+          {
+            "partId": "tire:p32",
+            "quantity": 2,
+            "variant": {
+              "color": "Purple",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 148,
+                  "y": 48,
+                  "w": 148,
+                  "h": 148
+                }
+              }
+            }
+          },
+          {
+            "partId": "tire:p36",
+            "quantity": 2,
+            "variant": {
+              "color": "Purple",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 222,
+                  "y": 213,
+                  "w": 163,
+                  "h": 163
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "color": "Blue",
+        "parts": [
+          {
+            "partId": "tire:lw32",
+            "quantity": 2,
+            "variant": {
+              "color": "Blue",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 668,
+                  "y": 55,
+                  "w": 146,
+                  "h": 146
+                }
+              }
+            }
+          },
+          {
+            "partId": "tire:rw32",
+            "quantity": 2,
+            "variant": {
+              "color": "Blue",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 668,
+                  "y": 55,
+                  "w": 146,
+                  "h": 146
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "color": "Green",
+        "parts": [
+          {
+            "partId": "tire:h36",
+            "quantity": 4,
+            "variant": {
+              "color": "Green",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 139,
+                  "y": 430,
+                  "w": 161,
+                  "h": 161
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "color": "Red",
+        "parts": [
+          {
+            "partId": "tire:c36",
+            "quantity": 4,
+            "variant": {
+              "color": "Red",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 651,
+                  "y": 421,
+                  "w": 164,
+                  "h": 164
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "5",
+        "color": "Yellow",
+        "parts": [
+          {
+            "partId": "tire:lw32",
+            "quantity": 2,
+            "variant": {
+              "color": "Yellow",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 144,
+                  "y": 816,
+                  "w": 150,
+                  "h": 150
+                }
+              }
+            }
+          },
+          {
+            "partId": "tire:rw32",
+            "quantity": 2,
+            "variant": {
+              "color": "Yellow",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 144,
+                  "y": 816,
+                  "w": 150,
+                  "h": 150
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "color": "Pink",
+        "parts": [
+          {
+            "partId": "tire:h36",
+            "quantity": 4,
+            "variant": {
+              "color": "Pink",
+              "image": {
+                "shot": 1,
+                "crop": {
+                  "x": 654,
+                  "y": 811,
+                  "w": 160,
+                  "h": 160
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "source": "Official item page and shots (toy.bandai.co.jp/ja/item/01_21326/): shot 3 lists the six sets in this order with their tires (P32×2/P36×2, LW32×2/RW32×2, H36×4, C36×4, LW32×2/RW32×2, H36×4); shot 4 names the purple set rare; colours and crops from shot 1. Each pack holds one set (※商品1個につきいずれか1種). Stickers are not tracked."
   }
 ]
