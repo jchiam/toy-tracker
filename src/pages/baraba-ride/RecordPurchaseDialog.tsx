@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Product } from '@/lib/br/types';
 import { PRODUCTS, hasRandomContents, purchasableProducts } from '@/lib/br/catalog';
 import { todayIso } from '@/lib/br/labels';
-import { MAX_PACKS, type RecordPurchaseInput } from '@/services/br/inventory';
+import { MAX_PACKS } from '@/lib/br/inventory-types';
+import type { RecordPurchaseInput } from '@/services/br/inventory';
 
 interface RecordPurchaseDialogProps {
   open: boolean;

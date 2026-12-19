@@ -8,6 +8,7 @@ import {
   resolveProductContents,
 } from '@/lib/br/catalog';
 import {
+  MAX_PACKS,
   instanceFromRow,
   packOpeningFromRow,
   purchaseFromRow,
@@ -26,8 +27,7 @@ const INSTANCE_COLUMNS =
   'id, profile_id, item_id, variant_product_code, purchase_id, opening_id, status, in_use, condition, note, created_at, updated_at';
 const OPENING_COLUMNS = 'id, profile_id, purchase_id, variant_source, opened_at, created_at';
 
-/** Most packs one booster pack purchase can record. */
-export const MAX_PACKS = 100;
+export { MAX_PACKS };
 
 function fail(action: string, message: string): never {
   throw new Error(`Could not ${action}: ${message}`);

@@ -18,6 +18,12 @@ export interface Purchase {
   createdAt: string;
 }
 
+/**
+ * Most packs one booster pack purchase can record. Kept here, not in the
+ * service, so the purchase dialog can read it without loading Supabase.
+ */
+export const MAX_PACKS = 100;
+
 /** One opened booster pack of a purchase, and the set it held. */
 export interface PackOpening {
   id: string;
