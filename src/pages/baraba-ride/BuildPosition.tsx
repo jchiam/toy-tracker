@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import type { BuildPart, Position } from '@/lib/br/build-types';
 import type { PositionCheck } from '@/lib/br/builds';
 import type { Instance } from '@/lib/br/inventory-types';
-import { PRODUCTS, findPartSources } from '@/lib/br/catalog';
+import { PRODUCTS, findPartSources, parseVariantSourceKey } from '@/lib/br/catalog';
 import { POSITION_LABELS } from '@/lib/br/labels';
 import { brRoutes } from '@/lib/br/routes';
 import { CatalogImage } from './CatalogImage';
@@ -26,9 +26,11 @@ interface BuildPositionProps {
 /** Catalog products a missing part can be found in: the named one, or every source. */
 function missingSources(part: BuildPart) {
   if (part.variantProductCode) {
-    return PRODUCTS.filter((p) => p.code === part.variantProductCode);
+    const { productCode } = parseVariantSourceKey(part.variantProductCode);
+    return PRODUCTS.filter((p) => p.code === productCode);
   }
-  return findPartSources(part.itemId).map(({ product }) => product);
+  // A booster pack lists one source per set; link its product once.
+  return [...new Set(findPartSources(part.itemId).map(({ product }) => product))];
 }
 
 function CheckLine({ check }: { check: PositionCheck }) {

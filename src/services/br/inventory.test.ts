@@ -10,6 +10,9 @@ import {
   setInstanceInUse,
   setInstanceStatus,
   updateInstanceNote,
+  listPackOpenings,
+  openPack,
+  undoPackOpening,
 } from './inventory';
 import { REST, createTestClient, createTestServer } from '@/test/supabase';
 import type { InstanceRow, PurchaseRow } from '@/lib/br/inventory-types';
@@ -29,6 +32,7 @@ const purchaseRow: PurchaseRow = {
   id: 'p1',
   profile_id: USER,
   product_code: 'BR-01',
+  quantity: 1,
   acquired_at: '2026-10-01',
   note: '',
   created_at: '2026-10-01T00:00:00Z',
@@ -40,6 +44,7 @@ const instanceRow: InstanceRow = {
   item_id: 'tire:rw32',
   variant_product_code: 'BR-01',
   purchase_id: 'p1',
+  opening_id: null,
   status: 'active',
   in_use: false,
   condition: null,
@@ -81,6 +86,7 @@ describe('listPurchases', () => {
         id: 'p1',
         profileId: USER,
         productCode: 'BR-01',
+        quantity: 1,
         acquiredAt: '2026-10-01',
         note: '',
         createdAt: '2026-10-01T00:00:00Z',
@@ -111,6 +117,7 @@ describe('listInstances', () => {
         itemId: 'tire:rw32',
         variantProductCode: 'BR-01',
         purchaseId: 'p1',
+        openingId: null,
         status: 'active',
         inUse: false,
         condition: null,
@@ -372,5 +379,123 @@ describe('deletes', () => {
     await deletePurchase('p1', client);
     expect(calls).toHaveLength(1);
     expect(calls[0].query.get('id')).toBe('eq.p1');
+  });
+});
+
+describe('booster packs', () => {
+  it('records a pack purchase with its pack count and no instances', async () => {
+    const { calls, record } = recorder();
+    server.use(
+      profileOk,
+      http.post(`${REST}/br_purchases`, async ({ request }) => {
+        await record(request);
+        return HttpResponse.json(
+          { ...purchaseRow, product_code: 'BR-14', quantity: 12 },
+          { status: 201 },
+        );
+      }),
+      http.post(`${REST}/br_instances`, async ({ request }) => {
+        await record(request);
+        return new HttpResponse(null, { status: 201 });
+      }),
+    );
+    const purchase = await recordPurchase(
+      USER,
+      { productCode: 'BR-14', acquiredAt: '2026-12-19', packs: 12 },
+      client,
+    );
+    expect(purchase.quantity).toBe(12);
+    expect(calls.map((c) => c.path)).toEqual(['/rest/v1/br_purchases']);
+    expect(calls[0].body).toEqual({
+      profile_id: USER,
+      product_code: 'BR-14',
+      quantity: 12,
+      acquired_at: '2026-12-19',
+      note: '',
+    });
+  });
+
+  it('refuses a pack purchase with no valid pack count, and packs on a boxed product', async () => {
+    for (const packs of [undefined, 0, 1.5, 101]) {
+      await expect(
+        recordPurchase(USER, { productCode: 'BR-14', acquiredAt: '2026-12-19', packs }, client),
+      ).rejects.toThrow('the number of packs must be a whole number from 1 to 100');
+    }
+    await expect(
+      recordPurchase(USER, { productCode: 'BR-01', acquiredAt: '2026-12-19', packs: 2 }, client),
+    ).rejects.toThrow('Could not record purchase: BR-01 is not sold in packs');
+  });
+
+  it('opens a pack through the RPC with one item id per unit of the set', async () => {
+    const { calls, record } = recorder();
+    server.use(
+      http.post(`${REST}/rpc/br_open_pack`, async ({ request }) => {
+        await record(request);
+        return HttpResponse.json('o1');
+      }),
+    );
+    expect(await openPack({ id: 'p1', productCode: 'BR-14' }, '2', client)).toBe('o1');
+    expect(calls[0].body).toEqual({
+      p_purchase_id: 'p1',
+      p_set_id: '2',
+      p_item_ids: ['tire:lw32', 'tire:lw32', 'tire:rw32', 'tire:rw32'],
+    });
+  });
+
+  it('refuses an unknown set before touching the database, and names a refused opening', async () => {
+    await expect(openPack({ id: 'p1', productCode: 'BR-14' }, '9', client)).rejects.toThrow(
+      'Could not open pack: BR-14 has no set 9',
+    );
+    server.use(
+      http.post(`${REST}/rpc/br_open_pack`, () =>
+        HttpResponse.json({ message: 'purchase p1 has no sealed pack left' }, { status: 400 }),
+      ),
+    );
+    await expect(openPack({ id: 'p1', productCode: 'BR-14' }, '3', client)).rejects.toThrow(
+      'Could not open pack: purchase p1 has no sealed pack left',
+    );
+  });
+
+  it('undoes an opening by deleting its row', async () => {
+    const { calls, record } = recorder();
+    server.use(
+      http.delete(`${REST}/br_pack_openings`, async ({ request }) => {
+        await record(request);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await undoPackOpening('o1', client);
+    expect(calls[0].query.get('id')).toBe('eq.o1');
+  });
+
+  it('lists the user’s openings oldest first, mapped to camelCase', async () => {
+    const { calls, record } = recorder();
+    server.use(
+      http.get(`${REST}/br_pack_openings`, async ({ request }) => {
+        await record(request);
+        return HttpResponse.json([
+          {
+            id: 'o1',
+            profile_id: USER,
+            purchase_id: 'p1',
+            variant_source: 'BR-14/3',
+            opened_at: '2026-12-19',
+            created_at: '2026-12-19T00:00:00Z',
+          },
+        ]);
+      }),
+    );
+    expect(await listPackOpenings(USER, client)).toEqual([
+      {
+        id: 'o1',
+        profileId: USER,
+        purchaseId: 'p1',
+        variantSource: 'BR-14/3',
+        openedAt: '2026-12-19',
+        createdAt: '2026-12-19T00:00:00Z',
+      },
+    ]);
+    expect(calls[0].query.get('profile_id')).toBe(`eq.${USER}`);
+    expect(calls[0].query.get('order')).toBe('opened_at.asc,created_at.asc');
   });
 });

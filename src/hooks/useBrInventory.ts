@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as inventory from '@/services/br/inventory';
-import type { Instance, InstanceStatus, NewInstance, Purchase } from '@/lib/br/inventory-types';
+import type {
+  Instance,
+  InstanceStatus,
+  NewInstance,
+  PackOpening,
+  Purchase,
+} from '@/lib/br/inventory-types';
 
 export interface BrInventoryActions {
   recordPurchase: (input: inventory.RecordPurchaseInput) => Promise<void>;
@@ -11,12 +17,18 @@ export interface BrInventoryActions {
   updateInstanceNote: (instanceId: string, note: string) => Promise<void>;
   deleteInstance: (instanceId: string) => Promise<void>;
   deletePurchase: (purchaseId: string) => Promise<void>;
+  /** Opens one sealed pack of a booster pack purchase as the given set. */
+  openPack: (purchase: Pick<Purchase, 'id' | 'productCode'>, setId: string) => Promise<void>;
+  /** Undoes a pack opening, removing its items. */
+  undoPackOpening: (openingId: string) => Promise<void>;
   reload: () => Promise<void>;
 }
 
 export interface BrInventory {
   purchases: Purchase[];
   instances: Instance[];
+  /** Opened booster packs, oldest first. */
+  openings: PackOpening[];
   /** True until the first load settles. */
   loading: boolean;
   /** Message of the last failed load or write; cleared by the next success. */
@@ -36,17 +48,20 @@ function message(err: unknown): string {
 export function useBrInventory(userId: string): BrInventory {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [instances, setInstances] = useState<Instance[]>([]);
+  const [openings, setOpenings] = useState<PackOpening[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [nextPurchases, nextInstances] = await Promise.all([
+      const [nextPurchases, nextInstances, nextOpenings] = await Promise.all([
         inventory.listPurchases(userId),
         inventory.listInstances(userId),
+        inventory.listPackOpenings(userId),
       ]);
       setPurchases(nextPurchases);
       setInstances(nextInstances);
+      setOpenings(nextOpenings);
       setError(null);
     } catch (err) {
       setError(message(err));
@@ -57,11 +72,16 @@ export function useBrInventory(userId: string): BrInventory {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([inventory.listPurchases(userId), inventory.listInstances(userId)])
-      .then(([nextPurchases, nextInstances]) => {
+    Promise.all([
+      inventory.listPurchases(userId),
+      inventory.listInstances(userId),
+      inventory.listPackOpenings(userId),
+    ])
+      .then(([nextPurchases, nextInstances, nextOpenings]) => {
         if (cancelled) return;
         setPurchases(nextPurchases);
         setInstances(nextInstances);
+        setOpenings(nextOpenings);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -97,8 +117,10 @@ export function useBrInventory(userId: string): BrInventory {
     updateInstanceNote: (id, note) => run(() => inventory.updateInstanceNote(id, note)),
     deleteInstance: (id) => run(() => inventory.deleteInstance(id)),
     deletePurchase: (id) => run(() => inventory.deletePurchase(id)),
+    openPack: (purchase, setId) => run(() => inventory.openPack(purchase, setId)),
+    undoPackOpening: (id) => run(() => inventory.undoPackOpening(id)),
     reload,
   };
 
-  return { purchases, instances, loading, error, actions };
+  return { purchases, instances, openings, loading, error, actions };
 }

@@ -13,6 +13,7 @@ vi.mock('@/hooks/useBrInventory', () => ({
   useBrInventory: (): BrInventory => ({
     purchases: [],
     instances: [],
+    openings: [],
     loading: false,
     error: null,
     actions: {
@@ -23,6 +24,8 @@ vi.mock('@/hooks/useBrInventory', () => ({
       updateInstanceNote: vi.fn(),
       deleteInstance: vi.fn(),
       deletePurchase: vi.fn(),
+      openPack: vi.fn(),
+      undoPackOpening: vi.fn(),
       reload: vi.fn(),
     },
   }),

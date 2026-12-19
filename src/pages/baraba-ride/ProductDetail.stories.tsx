@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { ProductDetail } from './ProductDetail';
-import { PRODUCTS, resolveProductAccessories, resolveProductParts } from '@/lib/br/catalog';
+import {
+  PRODUCTS,
+  productAssortments,
+  resolveProductAccessories,
+  resolveProductParts,
+} from '@/lib/br/catalog';
 import './BrPage.css';
 
 const product = (code: string) => PRODUCTS.find((p) => p.code === code)!;
@@ -55,5 +60,14 @@ export const DxSetFromMapping: Story = {
     product: product('BR-12'),
     parts: resolveProductParts('BR-12'),
     accessories: resolveProductAccessories('BR-12'),
+  },
+};
+
+/** BR-14: a blind booster pack, listing the six sets a pack can hold. */
+export const BoosterPackSets: Story = {
+  args: {
+    product: product('BR-14'),
+    parts: resolveProductParts('BR-14'),
+    assortments: productAssortments('BR-14'),
   },
 };

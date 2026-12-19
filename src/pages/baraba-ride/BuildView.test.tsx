@@ -140,7 +140,7 @@ describe('BuildView for a plan', () => {
       position('Front-left tire')
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['BR-02', 'BR-05', 'BR-07']);
+    ).toEqual(['BR-02', 'BR-05', 'BR-07', 'BR-14']);
   });
 
   it('sets a position to the chosen part and variant', async () => {

@@ -5,7 +5,7 @@ import { InventoryPurchases } from './InventoryPurchases';
 import { MemoryRouter } from 'react-router';
 import { claims } from '@/lib/br/builds';
 import { claim, makeBuild } from '@/test/br-builds';
-import { makeInstance, makeInventory, makePurchase } from '@/test/br-inventory';
+import { makeInstance, makeInventory, makePackOpening, makePurchase } from '@/test/br-inventory';
 
 afterEach(cleanup);
 
@@ -253,5 +253,107 @@ describe('InventoryPurchases with build claims', () => {
     expect(screen.getByText(/Delete this purchase and its 2 items\?/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(inventory.actions.deletePurchase).toHaveBeenCalledWith('p1');
+  });
+
+  describe('booster packs', () => {
+    const carton = makePurchase({ id: 'c1', productCode: 'BR-14', quantity: 12 });
+    const green = makePackOpening({ id: 'o1', purchaseId: 'c1', variantSource: 'BR-14/3' });
+    const h36 = ['a', 'b', 'c', 'd'].map((id) =>
+      makeInstance({
+        id,
+        purchaseId: 'c1',
+        openingId: 'o1',
+        itemId: 'tire:h36',
+        variantProductCode: 'BR-14/3',
+      }),
+    );
+
+    it('shows packs, sealed and opened counts, and lists opened packs with their set', async () => {
+      const inventory = makeInventory({ purchases: [carton], instances: h36, openings: [green] });
+      render(<InventoryPurchases inventory={inventory} />);
+      const summary = screen.getByText('Random Tire Collection Vol.1').closest('summary')!;
+      expect(summary).toHaveTextContent('12 packs · 11 sealed · 1 opened');
+      expect(summary).toHaveTextContent('4 items');
+
+      await userEvent.click(summary);
+      const opened = within(screen.getByRole('list', { name: 'Opened packs' }));
+      expect(opened.getByRole('listitem')).toHaveTextContent('Set 3 · Green');
+    });
+
+    it('opens a pack as the chosen set', async () => {
+      const inventory = makeInventory({ purchases: [carton] }, spy);
+      render(<InventoryPurchases inventory={inventory} />);
+      await userEvent.click(screen.getByText('BR-14'));
+      await userEvent.click(screen.getByRole('button', { name: 'Open a pack' }));
+
+      const dialog = within(screen.getByRole('dialog', { name: 'Open a pack of BR-14' }));
+      expect(dialog.getAllByRole('radio')).toHaveLength(6);
+      expect(dialog.getByText('P32 × 2, P36 × 2')).toBeInTheDocument();
+      expect(dialog.getByRole('button', { name: 'Open pack' })).toBeDisabled();
+      await userEvent.click(dialog.getByRole('radio', { name: /Set 5 · Yellow/ }));
+      await userEvent.click(dialog.getByRole('button', { name: 'Open pack' }));
+
+      expect(inventory.actions.openPack).toHaveBeenCalledWith(carton, '5');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('keeps the dialog open with the message when opening fails', async () => {
+      const inventory = makeInventory({ purchases: [carton] });
+      inventory.actions.openPack = vi.fn(async () => {
+        throw new Error('Could not open pack: purchase c1 has no sealed pack left');
+      });
+      render(<InventoryPurchases inventory={inventory} />);
+      await userEvent.click(screen.getByText('BR-14'));
+      await userEvent.click(screen.getByRole('button', { name: 'Open a pack' }));
+      await userEvent.click(screen.getByRole('radio', { name: /Set 1 · Purple/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Open pack' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('has no sealed pack left');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('offers no opening once every pack is opened', async () => {
+      const single = makePurchase({ id: 'c2', productCode: 'BR-14', quantity: 1 });
+      const inventory = makeInventory({
+        purchases: [single],
+        openings: [makePackOpening({ purchaseId: 'c2' })],
+      });
+      render(<InventoryPurchases inventory={inventory} />);
+      await userEvent.click(screen.getByText('BR-14'));
+      expect(screen.getByText(/1 pack · 0 sealed · 1 opened/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Open a pack' })).toBeNull();
+    });
+
+    it('undoes an opening after confirming', async () => {
+      const inventory = makeInventory(
+        { purchases: [carton], instances: h36, openings: [green] },
+        spy,
+      );
+      render(<InventoryPurchases inventory={inventory} />);
+      await userEvent.click(screen.getByText('BR-14'));
+      await userEvent.click(screen.getByRole('button', { name: 'Undo opening Set 3 · Green' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Confirm undo' }));
+      expect(inventory.actions.undoPackOpening).toHaveBeenCalledWith('o1');
+    });
+
+    it('refuses to undo an opening whose items are in a build, naming the build', async () => {
+      const inventory = makeInventory(
+        { purchases: [carton], instances: h36, openings: [green] },
+        spy,
+      );
+      const held = claims([
+        makeBuild({ name: 'Red Dash', status: 'built', parts: [claim('tire_fl', h36[0])] }),
+      ]);
+      render(
+        <MemoryRouter>
+          <InventoryPurchases inventory={inventory} claims={held} />
+        </MemoryRouter>,
+      );
+      await userEvent.click(screen.getByText('BR-14'));
+      await userEvent.click(screen.getByRole('button', { name: 'Undo opening Set 3 · Green' }));
+      const message = within(screen.getByRole('group', { name: 'Opening cannot be undone' }));
+      expect(message.getByText(/in use by “Red Dash”/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Confirm undo' })).toBeNull();
+      expect(inventory.actions.undoPackOpening).not.toHaveBeenCalled();
+    });
   });
 });

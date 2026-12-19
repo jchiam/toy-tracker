@@ -1,7 +1,7 @@
 /**
- * The release check behind `npm run check:br-releases`: which released,
- * part-bearing products still have no mapping as of a given date, with a draft
- * skeleton of each. Kept apart from the clock and the file system so it can be
+ * The release check behind `npm run check:br-releases`: which released
+ * part-bearing products and booster packs still have no mapping as of a given
+ * date, with a draft skeleton of each. Kept apart from the clock and the file system so it can be
  * tested; `check-releases.ts` supplies today's date and the committed data.
  */
 import { draftSkeleton, pendingMappings, renderPendingReport } from '../../src/lib/br/pending.ts';

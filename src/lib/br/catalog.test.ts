@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
   ACCESSORIES,
+  assortmentItemIds,
+  findPartSources,
+  findPartVariants,
+  parseVariantSourceKey,
+  productAssortments,
+  resolveVariantSource,
+  variantSourceKey,
+  variantSourceLabel,
   findAccessorySources,
   hasUnpublishedContents,
   itemVariantLabel,
@@ -12,6 +20,7 @@ import {
   PARTS,
   PRODUCTS,
 } from './catalog';
+import type { Part, Product, ProductParts } from './types';
 
 describe('slotsWithParts', () => {
   it('lists every slot of the full catalog in slot order', () => {
@@ -173,6 +182,7 @@ describe('purchasableProducts', () => {
       'BR-11',
       'BR-12',
       'BR-13',
+      'BR-14',
     ]);
   });
 
@@ -194,5 +204,164 @@ describe('isPartBearing and hasUnpublishedContents', () => {
   ])('classes %s', (code, partBearing, unpublished) => {
     expect(isPartBearing(byCode(code))).toBe(partBearing);
     expect(hasUnpublishedContents(byCode(code))).toBe(unpublished);
+  });
+});
+
+// Inline booster pack fixtures, so these cases do not depend on the curated BR-14 data.
+const pack = (code: string, overrides: Partial<Product> = {}): Product => ({
+  code,
+  nameEn: `Pack ${code}`,
+  nameJa: code,
+  type: 'booster-pack',
+  style: null,
+  price: { amount: 550, currency: 'JPY', taxIncluded: true },
+  releaseDate: '2026-12-05',
+  contents: { tire: 4, sticker: 1 },
+  images: ['/assets/baraba-ride/products/X/1.jpg'],
+  shotSize: 1200,
+  sourceId: '01_00000',
+  sourceUrl: 'https://example.com/',
+  ...overrides,
+});
+const packProducts: Product[] = [
+  { ...pack('BR-07'), type: 'starter-set', nameEn: 'Starter' },
+  pack('BR-90'),
+];
+const packParts: Part[] = [
+  { id: 'tire:h36', slot: 'tire', nameEn: 'H36', nameJa: 'H36' },
+  { id: 'tire:p36', slot: 'tire', nameEn: 'P36', nameJa: 'P36' },
+  { id: 'tire:p32', slot: 'tire', nameEn: 'P32', nameJa: 'P32' },
+];
+const packMapping: ProductParts[] = [
+  {
+    productCode: 'BR-07',
+    parts: [{ partId: 'tire:h36', quantity: 4, variant: { color: 'Black' } }],
+    source: 'test',
+  },
+  {
+    productCode: 'BR-90',
+    parts: [],
+    // Out of order on purpose: lookups sort by id.
+    assortments: [
+      {
+        id: '6',
+        color: 'Pink',
+        parts: [{ partId: 'tire:h36', quantity: 4, variant: { color: 'Pink' } }],
+      },
+      {
+        id: '1',
+        color: 'Purple',
+        remarks: 'Rare',
+        parts: [
+          { partId: 'tire:p32', quantity: 2, variant: { color: 'Purple' } },
+          { partId: 'tire:p36', quantity: 2, variant: { color: 'Purple' } },
+        ],
+      },
+      {
+        id: '3',
+        color: 'Green',
+        parts: [{ partId: 'tire:h36', quantity: 4, variant: { color: 'Green' } }],
+      },
+    ],
+    source: 'test',
+  },
+];
+
+describe('variant source keys', () => {
+  it('builds and splits a plain product code', () => {
+    expect(variantSourceKey('BR-01')).toBe('BR-01');
+    expect(parseVariantSourceKey('BR-01')).toEqual({ productCode: 'BR-01', assortmentId: null });
+  });
+
+  it('builds and splits a product code with an assortment', () => {
+    expect(variantSourceKey('BR-14', '3')).toBe('BR-14/3');
+    expect(parseVariantSourceKey('BR-14/3')).toEqual({ productCode: 'BR-14', assortmentId: '3' });
+  });
+
+  it('resolves a plain code to its product with no assortment', () => {
+    expect(resolveVariantSource('BR-07', packProducts, packMapping)).toMatchObject({
+      product: { code: 'BR-07' },
+      assortment: null,
+    });
+  });
+
+  it('resolves a pack key to its product and assortment', () => {
+    expect(resolveVariantSource('BR-90/3', packProducts, packMapping)).toMatchObject({
+      product: { code: 'BR-90' },
+      assortment: { id: '3', color: 'Green' },
+    });
+  });
+
+  it('returns null for an unknown product or assortment', () => {
+    expect(resolveVariantSource(null, packProducts, packMapping)).toBeNull();
+    expect(resolveVariantSource('BR-99', packProducts, packMapping)).toBeNull();
+    expect(resolveVariantSource('BR-90/9', packProducts, packMapping)).toBeNull();
+  });
+
+  it('labels a source with its product, and set when there is one', () => {
+    expect(variantSourceLabel('BR-07', packProducts)).toBe('BR-07 Starter');
+    expect(variantSourceLabel('BR-90/3', packProducts)).toBe('BR-90 Pack BR-90 · Set 3');
+    expect(variantSourceLabel('BR-99/1', packProducts)).toBe('BR-99/1');
+  });
+});
+
+describe('booster pack assortments', () => {
+  it('gives one item colour per assortment for the same part', () => {
+    expect(itemVariantLabel('tire:h36', 'BR-90/3', packMapping)).toBe('Green');
+    expect(itemVariantLabel('tire:h36', 'BR-90/6', packMapping)).toBe('Pink');
+    expect(itemVariantLabel('tire:h36', 'BR-90', packMapping)).toBeNull();
+    expect(itemVariantLabel('tire:h36', 'BR-90/9', packMapping)).toBeNull();
+  });
+
+  it('lists assortments in id order', () => {
+    expect(productAssortments('BR-90', packMapping).map((a) => a.id)).toEqual(['1', '3', '6']);
+    expect(productAssortments('BR-07', packMapping)).toEqual([]);
+  });
+
+  it('expands an assortment into one item id per unit', () => {
+    expect(assortmentItemIds('BR-90', '1', packParts, packMapping)).toEqual([
+      'tire:p32',
+      'tire:p32',
+      'tire:p36',
+      'tire:p36',
+    ]);
+    expect(assortmentItemIds('BR-90', '9', packParts, packMapping)).toBeNull();
+  });
+
+  it('lists a part once per assortment among its sources, after earlier products', () => {
+    expect(
+      findPartSources('tire:h36', packProducts, packMapping).map((s) => [
+        s.product.code,
+        s.assortment?.id ?? null,
+        s.quantity,
+      ]),
+    ).toEqual([
+      ['BR-07', null, 4],
+      ['BR-90', '3', 4],
+      ['BR-90', '6', 4],
+    ]);
+  });
+
+  it('lists a variant per assortment in product then assortment order', () => {
+    expect(
+      findPartVariants('tire:h36', packProducts, packMapping).map((v) => [
+        v.product.code,
+        v.assortment?.id ?? null,
+        v.variant.color,
+      ]),
+    ).toEqual([
+      ['BR-07', null, 'Black'],
+      ['BR-90', '3', 'Green'],
+      ['BR-90', '6', 'Pink'],
+    ]);
+  });
+
+  it('finds a part that only a pack contains', () => {
+    expect(
+      findPartVariants('tire:p36', packProducts, packMapping).map((v) => [
+        v.assortment?.id,
+        v.variant.color,
+      ]),
+    ).toEqual([['1', 'Purple']]);
   });
 });

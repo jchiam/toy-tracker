@@ -7,6 +7,8 @@ import {
   PRODUCTS,
   findAccessorySources,
   findPartSources,
+  variantSourceKey,
+  variantSourceLabel,
 } from '@/lib/br/catalog';
 import { ACCESSORY_KIND_HEADINGS, SLOT_HEADINGS } from '@/lib/br/labels';
 import type { NewInstance } from '@/lib/br/inventory-types';
@@ -114,11 +116,17 @@ export function AddItemsDialog({
             Source product
             <select value={source} onChange={(event) => setSource(event.target.value)}>
               <option value={UNKNOWN}>Unknown</option>
-              {sources.map(({ product }) => (
-                <option key={product.code} value={product.code}>
-                  {product.code} {product.nameEn}
-                </option>
-              ))}
+              {sources.map((source) => {
+                const key = variantSourceKey(
+                  source.product.code,
+                  'assortment' in source ? source.assortment?.id : undefined,
+                );
+                return (
+                  <option key={key} value={key}>
+                    {variantSourceLabel(key, products)}
+                  </option>
+                );
+              })}
             </select>
           </label>
           {error && (

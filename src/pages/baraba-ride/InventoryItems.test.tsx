@@ -110,6 +110,27 @@ describe('InventoryItems', () => {
     expect(loose.getByText(/Unknown source/)).toBeInTheDocument();
   });
 
+  it('splits tires from booster pack sets into rows by set colour', async () => {
+    const inventory = makeInventory({
+      instances: [
+        makeInstance({ itemId: 'tire:lw32', variantProductCode: 'BR-14/2' }),
+        makeInstance({ itemId: 'tire:lw32', variantProductCode: 'BR-14/5' }),
+        makeInstance({ itemId: 'tire:lw32', variantProductCode: 'BR-14/2' }),
+      ],
+    });
+    render(<InventoryItems inventory={inventory} />);
+
+    const tires = within(screen.getByRole('region', { name: 'Tires' }));
+    await userEvent.click(tires.getByText('LW32'));
+
+    const variants = tires.getByRole('list', { name: 'LW32 variants' });
+    const rows = within(variants).getAllByRole('group');
+    expect(rows.map((row) => row.querySelector('summary')?.textContent)).toEqual([
+      'Blue2 active',
+      'Yellow1 active',
+    ]);
+  });
+
   it('shows a single recorded variant beside the item name and lists instances directly', async () => {
     const inventory = makeInventory({
       instances: [

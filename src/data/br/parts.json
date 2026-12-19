@@ -95,6 +95,20 @@
     "subtitle": "Blade"
   },
   {
+    "id": "tire:p32",
+    "slot": "tire",
+    "nameEn": "P32",
+    "nameJa": "P32",
+    "subtitle": "Plate"
+  },
+  {
+    "id": "tire:p36",
+    "slot": "tire",
+    "nameEn": "P36",
+    "nameJa": "P36",
+    "subtitle": "Plate"
+  },
+  {
     "id": "chassis:alpha",
     "slot": "chassis",
     "nameEn": "Alpha",

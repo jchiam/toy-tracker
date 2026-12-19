@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Build } from '@/lib/br/build-types';
 import type { Instance } from '@/lib/br/inventory-types';
 import type { Part, Slot } from '@/lib/br/types';
-import { PARTS, findPartVariants, variantShot } from '@/lib/br/catalog';
+import { PARTS, findPartVariants, variantShot, variantSourceKey } from '@/lib/br/catalog';
 import { freeInstances, matchesPart } from '@/lib/br/builds';
 import { getVariantImageUrl } from '@/lib/imagekit';
 import { CatalogImage } from './CatalogImage';
@@ -76,14 +76,16 @@ export function PlanPartPicker({
                     <span>Any variant</span>
                     <span className="br-picker-free">{freeCount(part.id, null)} free</span>
                   </button>
-                  {findPartVariants(part.id).map(({ product, variant }) => {
+                  {findPartVariants(part.id).map(({ product, variant, assortment }) => {
                     const shot = variantShot(product, variant);
+                    // A booster pack's variant is one of its sets: `BR-14/3`.
+                    const source = variantSourceKey(product.code, assortment?.id);
                     return (
                       <button
-                        key={product.code}
+                        key={source}
                         type="button"
                         className="br-picker-choice"
-                        onClick={() => choose(part.id, product.code)}
+                        onClick={() => choose(part.id, source)}
                         disabled={busy}
                       >
                         <CatalogImage
@@ -92,11 +94,9 @@ export function PlanPartPicker({
                           alt=""
                         />
                         <span>
-                          {variant.color} · {product.code}
+                          {variant.color} · {source}
                         </span>
-                        <span className="br-picker-free">
-                          {freeCount(part.id, product.code)} free
-                        </span>
+                        <span className="br-picker-free">{freeCount(part.id, source)} free</span>
                       </button>
                     );
                   })}

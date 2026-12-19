@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
-import type { ContentsKey, Product } from '@/lib/br/types';
+import type { ContentsKey, Product, ProductAssortment } from '@/lib/br/types';
 import { SLOTS } from '@/lib/br/types';
-import { hasUnpublishedContents, variantLabel, variantShot } from '@/lib/br/catalog';
+import {
+  PARTS,
+  hasRandomContents,
+  hasUnpublishedContents,
+  variantLabel,
+  variantShot,
+} from '@/lib/br/catalog';
 import type { ResolvedAccessory, ResolvedPart } from '@/lib/br/catalog';
 import {
   CONTENTS_LABELS,
@@ -21,6 +27,8 @@ interface ProductDetailProps {
   parts: ResolvedPart[] | null;
   /** Mapped accessories in the box, or null when the mapping has not been confirmed. */
   accessories?: ResolvedAccessory[] | null;
+  /** A booster pack's sets in id order; empty when it has none mapped. */
+  assortments?: ProductAssortment[];
 }
 
 interface BoxLine {
@@ -74,7 +82,12 @@ function boxLines(
   return [...slotLines, ...accessoryLines];
 }
 
-export function ProductDetail({ product, parts, accessories = null }: ProductDetailProps) {
+export function ProductDetail({
+  product,
+  parts,
+  accessories = null,
+  assortments = [],
+}: ProductDetailProps) {
   const box = boxLines(product, parts, accessories);
 
   return (
@@ -178,6 +191,50 @@ export function ProductDetail({ product, parts, accessories = null }: ProductDet
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+
+      {hasRandomContents(product) && assortments.length > 0 && (
+        <section aria-labelledby="br-sets-title">
+          <h3 id="br-sets-title" className="br-section-title">
+            Sets
+          </h3>
+          <p className="br-unknown">Each pack holds one of these sets, at random.</p>
+          <ul className="br-list br-sets" aria-label="Sets">
+            {assortments.map((assortment) => (
+              <li key={assortment.id} className="br-set">
+                <div className="br-set-heading">
+                  <span className="br-set-name">
+                    Set {assortment.id} · {assortment.color}
+                  </span>
+                  {assortment.remarks && <span className="br-remarks">{assortment.remarks}</span>}
+                </div>
+                <ul className="br-list" aria-label={`Set ${assortment.id} parts`}>
+                  {assortment.parts.map(({ partId, quantity, variant }) => {
+                    const part = PARTS.find((p) => p.id === partId);
+                    const name = part?.nameEn ?? partId;
+                    const shot = variantShot(product, variant);
+                    return (
+                      <li key={partId} className={variant ? 'br-named-part' : undefined}>
+                        {variant && (
+                          <CatalogImage
+                            className="br-variant-image"
+                            src={shot && getVariantImageUrl(shot.path, shot.crop)}
+                            alt={`${name}, ${variant.color}`}
+                          />
+                        )}
+                        <span>
+                          {part && <span className="br-slot">{SLOT_LABELS[part.slot]}</span>} {name}{' '}
+                          × {quantity}
+                          {variant && <span className="br-variant-color"> · {variant.color}</span>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
           </ul>
         </section>
       )}

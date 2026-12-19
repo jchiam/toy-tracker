@@ -127,6 +127,17 @@ describe('checkPlan', () => {
     expect(stateOf(plan, [fromBr02], [plan], 'tire_fl').state).toBe('missing');
   });
 
+  it('matches a booster pack set variant only to tires from that set', () => {
+    const plan = makeBuild({ parts: [wish('tire_fl', 'tire:h36', 'BR-14/6')] });
+    const fromSet3 = inst('t3', 'tire:h36', { variantProductCode: 'BR-14/3' });
+    const fromSet6 = inst('t6', 'tire:h36', { variantProductCode: 'BR-14/6' });
+    expect(stateOf(plan, [fromSet3], [plan], 'tire_fl').state).toBe('missing');
+    expect(stateOf(plan, [fromSet3, fromSet6], [plan], 'tire_fl')).toMatchObject({
+      state: 'available',
+      instance: { id: 't6' },
+    });
+  });
+
   it('lets an instance of unknown source fill only any-variant positions', () => {
     const loose = inst('t', 'tire:h36', { variantProductCode: null });
     const any = makeBuild({ parts: [wish('tire_fl', 'tire:h36')] });

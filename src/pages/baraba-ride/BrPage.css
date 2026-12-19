@@ -1003,3 +1003,111 @@ button.br-danger:hover {
   margin: 0 0 var(--spacing-md);
   padding-left: var(--spacing-lg);
 }
+
+.br-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.br-field-hint {
+  margin: 0;
+  font-size: var(--typography-font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Booster pack sets: the open-pack choices and product detail's set list. */
+.br-set-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: none;
+}
+
+.br-set-choices legend {
+  margin-bottom: var(--spacing-2);
+  font-size: var(--typography-font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.br-dialog .br-set-choice {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2);
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--border-radius-md);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.br-dialog .br-set-choice:has(input:checked) {
+  border-color: var(--color-ui-border-strong);
+  background: var(--color-bg-surface);
+}
+
+.br-set-choice .br-variant-image,
+.br-set .br-variant-image {
+  flex: none;
+  width: 56px;
+}
+
+.br-set-choice > span:last-child,
+.br-set-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.br-set-name {
+  font-weight: var(--typography-font-weight-semibold);
+}
+
+.br-set-summary {
+  font-size: var(--typography-font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.br-purchase-packs {
+  font-size: var(--typography-font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.br-openings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.br-opening {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.br-purchase-packs-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+}
+
+.br-set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+/* An opening's confirm box takes the row's full width under its label. */
+.br-opening .br-instance-confirm {
+  flex-basis: 100%;
+  margin-top: 0;
+}

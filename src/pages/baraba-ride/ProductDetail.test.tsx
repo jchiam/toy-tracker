@@ -6,6 +6,7 @@ import {
   ACCESSORIES,
   PARTS,
   PRODUCTS,
+  productAssortments,
   resolveProductAccessories,
   resolveProductParts,
 } from '@/lib/br/catalog';
@@ -278,5 +279,58 @@ describe('ProductDetail', () => {
       'href',
       '/baraba-ride/catalog',
     );
+  });
+
+  describe('booster pack sets', () => {
+    const renderPack = (assortments = productAssortments('BR-14')) =>
+      render(
+        <MemoryRouter>
+          <ProductDetail
+            product={product('BR-14')}
+            parts={resolveProductParts('BR-14')}
+            assortments={assortments}
+          />
+        </MemoryRouter>,
+      );
+
+    it('lists BR-14’s six sets in order, the first with its parts and remarks', () => {
+      renderPack();
+      const sets = screen.getByRole('list', { name: 'Sets' });
+      const names = within(sets)
+        .getAllByText(/^Set \d · /)
+        .map((el) => el.textContent);
+      expect(names).toEqual([
+        'Set 1 · Purple',
+        'Set 2 · Blue',
+        'Set 3 · Green',
+        'Set 4 · Red',
+        'Set 5 · Yellow',
+        'Set 6 · Pink',
+      ]);
+      expect(screen.getByText(/Each pack holds one of these sets/)).toBeInTheDocument();
+      const first = within(screen.getByRole('list', { name: 'Set 1 parts' }));
+      expect(first.getByText(/P32 × 2/)).toBeInTheDocument();
+      expect(first.getByText(/P36 × 2/)).toBeInTheDocument();
+      expect(within(sets).getByText(/rare set/)).toBeInTheDocument();
+    });
+
+    it('shows each set part with its set’s colour and variant image', () => {
+      vi.stubEnv('VITE_IMAGEKIT_URL_ENDPOINT', ENDPOINT);
+      renderPack();
+      const red = within(screen.getByRole('list', { name: 'Set 4 parts' }));
+      expect(red.getByText(/C36 × 4/)).toHaveTextContent('· Red');
+      expect(red.getByRole('img', { name: 'C36, Red' })).toHaveAttribute(
+        'src',
+        expect.stringContaining('/baraba_ride/products/BR_14/1.jpg'),
+      );
+    });
+
+    it('shows only printed contents for a booster pack with no sets mapped', () => {
+      renderPack([]);
+      expect(screen.queryByRole('list', { name: 'Sets' })).toBeNull();
+      expect(
+        within(screen.getByRole('region', { name: 'In the box' })).getByText('Tire × 4'),
+      ).toBeInTheDocument();
+    });
   });
 });

@@ -14,6 +14,7 @@ import {
   PARTS,
   PRODUCTS,
   PRODUCT_PARTS,
+  productAssortments,
   resolveProductAccessories,
   resolveProductParts,
   slotsWithParts,
@@ -46,6 +47,7 @@ function ProductRoute() {
         product={product}
         parts={resolveProductParts(product.code)}
         accessories={resolveProductAccessories(product.code)}
+        assortments={productAssortments(product.code)}
       />
     );
   }
