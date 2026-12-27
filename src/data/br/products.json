@@ -447,7 +447,8 @@
     ],
     "shotSize": 1200,
     "sourceId": "01_21417",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21417/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21417/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874219"
   },
   {
     "code": "BR-16",
@@ -478,7 +479,8 @@
     ],
     "shotSize": 1200,
     "sourceId": "01_21416",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21416/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21416/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874973"
   },
   {
     "code": "BR-CG",
@@ -509,6 +511,7 @@
     ],
     "shotSize": 1200,
     "sourceId": "01_21451",
-    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21451/"
+    "sourceUrl": "https://toy.bandai.co.jp/ja/item/01_21451/",
+    "manualUrl": "https://toy.bandai.co.jp/manuals/pdf.php?id=2874218"
   }
 ]
